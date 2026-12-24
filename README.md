@@ -33,7 +33,15 @@ npm run build   # writes index.html
 npm run format  # Prettier over src/, run it before committing
 ```
 
-The browser tests in `tests/` need Playwright: `npm i --no-save playwright && npx playwright install chromium`, then for example `HTML=index.html node tests/batch.mjs '{"ep":"pilot"}' seeds=1-5`.
+## Test
+
+```sh
+npx playwright install chromium   # once
+npm test          # builds, then runs every check, two to four minutes
+npm run lint
+```
+
+GitHub runs the same checks on every pull request, and also checks that `index.html` was rebuilt. For a wider run of the scripted player: `HTML=index.html node tests/batch.mjs '{"ep":"pilot"}' seeds=1-5`.
 
 ## Third-party notices
 

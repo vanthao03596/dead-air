@@ -1,6 +1,6 @@
 // The Producer, the three Sweeps Week stars, shield drones and the shared attack primitives.
 import * as THREE from 'three';
-import { G, PAL, clamp, lerp, damp, rr, R, V3, TAU, wrapPi, easeOut, easeBack, smooth } from './core.js';
+import { G, PAL, clamp, lerp, damp, rr, R, V3, TAU, wrapPi, easeOut, easeBack } from './core.js';
 import { toonMat, shared, mkLight } from './gfx.js';
 import { GB, M, P, loft } from './geom.js';
 import { A } from './atlas.js';
@@ -12,10 +12,7 @@ const INK = 0x1c1630,
   BRASS = 0xd9a45c,
   HP = Math.PI / 2;
 const _v = V3(),
-  _w = V3(),
-  _m = new THREE.Matrix4(),
-  _o = V3(),
-  _d = V3();
+  _w = V3();
 const mk = (mat, f, x = 0, y = 0, z = 0, p) => {
   const g = new GB();
   f(g);
@@ -142,8 +139,7 @@ export class Attacks {
         }
         if (a.k === 'sweep') {
           const dx = p.x - a.x,
-            dz = p.z - a.z,
-            d = Math.hypot(dx, dz);
+            dz = p.z - a.z;
           const w = (a.a1 - a.a0) / a.dur,
             q = lerp(a.a0, a.a1, a.t / a.dur);
           const df = wrapPi(Math.atan2(dx, dz) - q) * Math.sign(w);
@@ -210,13 +206,11 @@ export class Attacks {
       } else if (a.k === 'sweep') {
         const q = lerp(a.a0, a.a1, a.t / a.dur);
         a.q = q;
-        const L = { x: a.x + Math.sin(q) * a.len, z: a.z + Math.cos(q) * a.len };
         if (!a.snd || a.snd < a.t - 0.25) {
           a.snd = a.t;
           G.audio.at('foeBeam', p.x + (a.x - p.x) * 0.4, 1, p.z + (a.z - p.z) * 0.4, 0.5);
         }
         if (!a.hit && p.y < a.h + 0.1) {
-          const d = Math.hypot(p.x - a.x, p.z - a.z);
           const along = Math.sin(q) * (p.x - a.x) + Math.cos(q) * (p.z - a.z);
           if (along > 0 && along < a.len && Math.abs(Math.cos(q) * (p.x - a.x) - Math.sin(q) * (p.z - a.z)) < 0.42) {
             a.hit = true;
@@ -480,7 +474,7 @@ export class Producer {
         uv: A.scr6,
       });
     desk.add(new THREE.Mesh(sg.build(), G.world.mSign));
-    const c = G.world.addBox(x - 4.3, 0, z + 1.6, x + 4.3, 1.62, z + 3.4, { kind: 'wall', surf: 'metal' });
+    G.world.addBox(x - 4.3, 0, z + 1.6, x + 4.3, 1.62, z + 3.4, { kind: 'wall', surf: 'metal' });
     this.body = G.world.addBox(x - 1.7, 0, z - 1.2, x + 1.7, 6, z + 1.1, {
       kind: 'boss',
       see: false,
@@ -1729,7 +1723,6 @@ export class StarBoss {
         this.actT = 0;
         this.actD = d;
       };
-    const T = atk.tell;
     const dead = G.diff.key === 'dead';
     if (this.kind === 'laugh') {
       if (q < 0.5) {

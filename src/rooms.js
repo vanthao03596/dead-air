@@ -1,7 +1,7 @@
 // Handcrafted room modules, set dressing and floor assembly.
 import * as THREE from 'three';
-import { G, PAL, clamp, lerp, rr, R, V3, TAU, RNG, easeOut } from './core.js';
-import { toonMat, fxMat, shared, mkLight } from './gfx.js';
+import { G, PAL, clamp, lerp, rr, R, V3, TAU, RNG } from './core.js';
+import { shared, mkLight } from './gfx.js';
 import { GB, M, P } from './geom.js';
 import { A } from './atlas.js';
 const INK = 0x1c1630,
@@ -280,8 +280,7 @@ export class MB {
         kind: 'floor',
       });
     for (const h of holes) {
-      const D = 7,
-        t = 0.06;
+      const D = 7;
       const wx = h[2] - h[0],
         wz = h[3] - h[1],
         mx = (h[0] + h[2]) / 2,
@@ -431,8 +430,7 @@ export class MB {
     });
   }
   ceilingBits(o) {
-    const { x0, x1, L, H, rng } = this,
-      S = this.set;
+    const { x0, x1, L, H, rng } = this;
     const n = Math.max(2, Math.round(L / 4));
     for (let i = 0; i < n; i++) {
       const z = (-L * (i + 0.5)) / n;
@@ -708,8 +706,7 @@ export class MB {
     // kickable door filling an opening
     const s = this.side(sd),
       w = o.w || 2.8,
-      h = o.h || 3,
-      S = this.set;
+      h = o.h || 3;
     const c0 = s.f(at - w / 2, 0, 0.06),
       c1 = s.f(at + w / 2, 0, 0.24);
     const c = this.col(c0[0], 0, c0[2], c1[0], h, c1[2], { kind: 'door', surf: 'metal' });

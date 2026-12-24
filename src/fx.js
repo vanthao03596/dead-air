@@ -1,6 +1,6 @@
 // Pooled effects: sprites, decals, beams, blob shadows, debris, coolant, detached limbs, shake and hit-stop.
 import * as THREE from 'three';
-import { G, PAL, clamp, rr, R, V3, TAU, lerp, easeBack, easeOut } from './core.js';
+import { G, PAL, clamp, rr, R, V3, TAU, lerp, easeBack } from './core.js';
 import { toonMat, fxMat, shared } from './gfx.js';
 import { GB, M, P, instanced } from './geom.js';
 import { A, ASPECT } from './atlas.js';
@@ -12,7 +12,6 @@ const _m = new THREE.Matrix4(),
   _a = new THREE.Vector3(),
   _b = new THREE.Vector3(),
   _c = new THREE.Color(),
-  UP = new THREE.Vector3(0, 1, 0),
   FW = new THREE.Vector3(0, 0, 1),
   _e = new THREE.Euler();
 const mono = (prim, m, col, o) => {
@@ -407,9 +406,7 @@ export class FX {
     if (it.soda) this.sparks(it.x, cy, it.z, 10, 0x9ff5ff, 6);
   }
   glassBreak(c, dir) {
-    const lx = c.x1 - c.x0,
-      ly = c.y1 - c.y0,
-      lz = c.z1 - c.z0;
+    const ly = c.y1 - c.y0;
     for (let i = 0; i < 40; i++)
       this.bit(
         'shard',
@@ -606,9 +603,6 @@ export class FX {
       const k = 1 - b.t / b.life;
       if (b.s) {
         b.vy -= 13 * dt;
-        const x = b.x,
-          y = b.y,
-          z = b.z;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.z += b.vz * dt;

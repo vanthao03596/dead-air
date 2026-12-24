@@ -16,13 +16,10 @@ import {
   SET_KEYS,
   SET_NAMES,
   clamp,
-  lerp,
   TAU,
   RNG,
-  R,
 } from './core.js';
-import { drawPortrait, moodOf } from './phone.js';
-import { ASPECT } from './atlas.js';
+import { drawPortrait } from './phone.js';
 const $ = (s, r = document) => r.querySelector(s);
 const ICON = {
   katana:
@@ -414,7 +411,6 @@ export function drawLogo(cv) {
   });
   c.drawImage(face, 0, 0); // tape tracking error: shifted slices
   const snap = lay((k) => k.drawImage(cv, 0, 0));
-  const r = new RNG(7);
   for (const [y, h, d] of [
     [118, 15, 26],
     [226, 9, -20],
@@ -926,7 +922,6 @@ export class Screens {
     });
   }
   rangePanel() {
-    const U = G.upg;
     const d = this.mount(
       'range',
       `<div class="side ui"><h4>PRIMARY</h4><div class="g">${Object.values(UPG_A)

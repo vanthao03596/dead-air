@@ -2,7 +2,6 @@
 import { G, clamp, lerp, wrapPi, R, rr, V3, damp } from './core.js';
 import { segDist } from './enemies.js';
 const o1 = {},
-  o2 = {},
   _v = V3(),
   _w = V3();
 export class AutoRun {

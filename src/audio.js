@@ -957,6 +957,11 @@ export class Audio_ {
   }
   // pre-render in idle slices so the first shot never stalls
   prepare() {
+    // a browser without Web Audio plays silent
+    if (!window.AudioBuffer || !(window.AudioContext || window.webkitAudioContext)) {
+      this.dead = true;
+      return;
+    }
     const jobs = [];
     for (const k of ['revolver', 'smg', 'shotgun']) {
       this.guns[k] = [];
@@ -964,8 +969,6 @@ export class Audio_ {
     }
     for (const k in FXR) jobs.push(() => (this.buf[k] = FXR[k]()));
     for (const k in DR) jobs.push(() => (this.buf['d_' + k] = DR[k]()));
-    for (const k of ['hit', 'kickhit', 'step', 'slam', 'chime']) {
-    }
     this.jobs = jobs;
     const run = () => {
       const t = performance.now();
@@ -1404,8 +1407,7 @@ export class Audio_ {
       this.nextT += 0.1;
     }
     const m = this.combo,
-      S = SONGS[this.song]?.base,
-      pl = G.live || this.song !== 'menu';
+      S = SONGS[this.song]?.base;
     const want = S || {
       bass: 1,
       drums: 1,

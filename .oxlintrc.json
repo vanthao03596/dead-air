@@ -1,0 +1,12 @@
+{
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "es2024": true },
+  "globals": { "__LICENSES__": "readonly" },
+  "rules": {
+    "no-undef": "error",
+    "no-unused-vars": ["error", { "args": "none" }],
+    "no-unused-expressions": ["error", { "allowShortCircuit": true, "allowTernary": true }],
+    "unicorn/no-useless-spread": "off"
+  },
+  "ignorePatterns": ["src/models/**"]
+}

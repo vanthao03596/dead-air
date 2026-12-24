@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import {
   G,
-  PAL,
   DIFF,
   DIFF_KEYS,
   RUNNERS,
@@ -11,7 +10,6 @@ import {
   EPISODES,
   EPISODE_KEYS,
   PERKS,
-  SET_KEYS,
   UPG_A,
   UPG_B,
   clamp,
@@ -20,13 +18,12 @@ import {
   rr,
   R,
   V3,
-  TAU,
   smooth,
   easeOut,
 } from './core.js';
 import { Gfx, shared, fxMat } from './gfx.js';
 import { GB, M, P, instanced } from './geom.js';
-import { buildAtlas, A } from './atlas.js';
+import { buildAtlas } from './atlas.js';
 import { World } from './world.js';
 import { FX, runTimers, timers } from './fx.js';
 import { Director, Shots } from './enemies.js';
@@ -41,7 +38,6 @@ import { Pilot, Rush, Freight, Sweeps, Range } from './episodes.js';
 import { GreenRoom } from './green.js';
 import { loadGuns } from './hands.js';
 const KEY = 'deadair.v1';
-const TITLE_FADE = 0.25;
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
 function load() {
   let d = {};
@@ -362,7 +358,6 @@ class Weather {
         this.lt = rr(6, 13);
         this.seq = [0, 0.16];
         this.st = 0;
-        const s = this;
         this.thT = rr(0.5, 1.6);
       }
       if (this.seq.length) {
@@ -380,7 +375,6 @@ class Weather {
     S.uBolt.value = this.bolt;
     shared.uFlashL.value = on ? this.bolt * 0.8 : 0;
     if (!on) return;
-    const a = m.geometry.attributes;
     const sv = G.tscale * dt * 24;
     for (let i = 0; i < 260; i++) {
       const q = this.p[i];
@@ -466,8 +460,7 @@ function camera(dt) {
 }
 // ---- frame ----
 let last = 0,
-  flashEl,
-  fpsN = 0;
+  flashEl;
 export function renderFrame(dt) {
   const g = G.gfx,
     U = g.U;

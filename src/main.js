@@ -16,6 +16,7 @@ import { HUD, Screens, drawLogo } from './ui.js';
 import { AutoRun, Bot } from './auto.js';
 import { Pilot, Rush, Freight, Sweeps, Range } from './episodes.js';
 import { GreenRoom } from './green.js';
+import { loadGuns } from './hands.js';
 const KEY = 'deadair.v1'; const TITLE_FADE = .25;
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
 function load() { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { } const o = d.opt || {}, s = d.save || {}; G.opt = { set: 'auto', mute: false, sens: 1, fov: 74, music: .7, sfx: .9, auto: false, invert: false, reduced: mq.matches, q: 2, raw: true, ...o }; if (o.reduced == null) G.opt.reduced = mq.matches; G.save = { runner: 'rico', special: 'katana', ep: 'pilot', diff: 'prime', seen: 0, rec: {}, ...s };
@@ -87,7 +88,9 @@ export function tick(dt) { if (G.state === 'play' && !G.paused) advance(dt); G.a
 async function boot() {
   load(); G.licenses = typeof __LICENSES__ === 'string' ? __LICENSES__ : ''; G.time = 0; G.tscale = 1; G.enemies = []; G.upg = { a: null, b: null }; G.stats = {}; G.live = false; G.paused = false; G.state = 'boot'; G.score = 0; G.clock = 10; G.setDiff(G.save.diff); G.run = RUNNERS[G.save.runner]; G.calcGun(); document.body.classList.toggle('rm', !!G.opt.reduced); flashEl = document.getElementById('flash');
   try { await Promise.race([Promise.all([document.fonts.load('40px Anton'), document.fonts.load('600 20px "Barlow Condensed"'), document.fonts.load('700 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]); } catch { }
-  const cv = document.getElementById('gl'); try { G.gfx = new Gfx(cv); } catch (e) { console.error(e); document.getElementById('screens').innerHTML = '<div class="scr ui dim" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:2em"><div><h2>NO SIGNAL</h2><p style="font-size:1.5em">DEAD AIR needs WebGL 2. Turn on hardware acceleration or try another browser.</p></div></div>'; return; }
+  const cv = document.getElementById('gl'), fail = (e, why) => { console.error(e); document.getElementById('screens').innerHTML = '<div class="scr ui dim" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:2em"><div><h2>NO SIGNAL</h2><p style="font-size:1.5em">' + why + '</p></div></div>'; };
+  try { G.gfx = new Gfx(cv); } catch (e) { return fail(e, 'DEAD AIR needs WebGL 2. Turn on hardware acceleration or try another browser.'); }
+  try { await loadGuns(); } catch (e) { return fail(e, 'DEAD AIR needs a newer browser. Update this one or try another.'); }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (G.state === 'play') G.ui.pause(true); G.lostCtx = true; }); cv.addEventListener('webglcontextrestored', () => { G.lostCtx = false; G.gfx.rt?.dispose(); G.gfx.rt = null; G.gfx.allocate(); });
   buildAtlas(); G.world = new World(); G.fx = new FX(); G.phone = new PhoneScreen(); G.audio = new Audio_(); G.player = new Player(); G.vm = new ViewModel(); G.hud = new HUD(); G.ui = new Screens(); G.input = new Input(cv); G.dir = new Director(); G.shots = new Shots(); G.auto = new AutoRun(); G.weather = new Weather(); G.vm.setRunner(G.run.key); if (G.opt.q !== 2) G.gfx.setQuality(G.opt.q); G.player.special = G.save.special; drawLogo(G.ui.logo); G.green = new GreenRoom(); G.audio.prepare(); const u = () => G.audio.unlock(); for (const e of ['pointerdown', 'keydown', 'touchend', 'click']) addEventListener(e, u, { passive: true, capture: true });
   G.ui.title(); last = performance.now(); G.ready = true; requestAnimationFrame(frame);

@@ -77,3 +77,20 @@ export function instanced(geo, mat, n) {
   const g = geo.clone(); const mk = (k, s, f) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); if (f) a.array.fill(f); g.setAttribute(k, a); return a; };
   mk('iMat', 4); mk('iCol', 4, 1); mk('iUV', 4); const m = new THREE.InstancedMesh(g, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; return m;
 }
+// Blender models: decodes a module written by art/export_model.py into { part: { geo, at } }. Decoded once per model.
+const models = new Map();
+export function model(d) {
+  let out = models.get(d); if (out) return out;
+  const buf = Uint8Array.from(atob(d.data), c => c.charCodeAt(0)).buffer; out = {};
+  for (const [name, { at, v, i, o }] of Object.entries(d.parts)) {
+    const pos = Float32Array.from(new Int16Array(buf, o, v * 3), x => x / 65535), idx = new Uint16Array(buf, o + v * 6, i), nm = new Int8Array(buf, o + v * 6 + i * 2, v * 4);
+    const nor = new Int8Array(v * 3), col = new Uint8Array(v * 3), mat = new Uint8Array(v * 4);
+    for (let k = 0; k < v; k++) {
+      const [hex, e, g] = d.mats[nm[k * 4 + 3]]; for (let j = 0; j < 3; j++) { nor[k * 3 + j] = nm[k * 4 + j]; col[k * 3 + j] = hex >> (16 - j * 8) & 255; }
+      mat[k * 4] = e * 255; mat[k * 4 + 1] = g * 255;
+    }
+    const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+    geo.setAttribute('aCol', new THREE.BufferAttribute(col, 3, true)); geo.setAttribute('aMat', new THREE.BufferAttribute(mat, 4, true)); geo.computeBoundingSphere(); geo.computeBoundingBox(); out[name] = { geo, at };
+  }
+  models.set(d, out); return out;
+}

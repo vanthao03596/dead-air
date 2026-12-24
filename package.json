@@ -4,7 +4,9 @@
   "description": "DEAD AIR: Ten Seconds Live. A first-person arcade shooter in one HTML file.",
   "scripts": {
     "build": "node build.mjs",
-    "build:dev": "node build.mjs --dev"
+    "build:dev": "node build.mjs --dev",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src"
   },
   "dependencies": {
     "@fontsource/anton": "^5.3.1",
@@ -13,5 +15,8 @@
     "three": "^0.188.0"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
 }

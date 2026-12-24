@@ -30,6 +30,7 @@ Auto-Run in Settings makes the game playable with a mouse alone. Touch screens g
 ```sh
 npm ci
 npm run build   # writes index.html
+npm run format  # Prettier over src/, run it before committing
 ```
 
 The browser tests in `tests/` need Playwright: `npm i --no-save playwright && npx playwright install chromium`, then for example `HTML=index.html node tests/batch.mjs '{"ep":"pilot"}' seeds=1-5`.

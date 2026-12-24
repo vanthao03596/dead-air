@@ -385,13 +385,57 @@ export class ViewModel {
       lz = -0.54;
       lry = 0.1;
     }
+    // on touch screens, keep the phone clear of the thumb
     if (G.input.touch) {
       if (portrait) ly += 0.072;
       else {
         lx += 0.066 + clamp((820 - innerWidth) * 0.00024, 0, 0.05);
         ly += 0.03;
       }
-    } // clear of the thumb lx += bx * .8 + this.sx * .4; ly += -by * .5 + by * .9 - br + this.sy * .4 - this.land * .03; lrz += this.sx * .8; lry += this.sx * .8; const pb = this.phoneBump; lz += pb * .035; ly += pb * .012; lrz -= pb * .05; const low = clamp((3 - G.clock) / 3) * (G.live ? 1 : 0); if (low > 0) { const f = G.clock < 1.6 ? 13 : 8; lx += Math.sin(t * f * 4.1) * .0016 * low * red; lrz += Math.sin(t * f * 3) * .012 * low * red; lz += low * .02; } ly -= kk * .02; lrz += kk * .16; lrz -= this.slide * .16; ly -= this.slide * .01; lz += this.dash * .03; if (idP) { lx += idP * .06; ly += idP * .035; lz += idP * .05; lry -= idP * .12; } if (this.reloadT >= 0) { const u = this.reloadT / this.reloadD; const q = bump(u, .05, .5, .95); ly -= q * .018; lrz -= q * .06; lx += q * .012; } if (special === 'katana') { lx -= .03; ly -= .03 * smooth(0, .1, this.spT); }
+    }
+    lx += bx * 0.8 + this.sx * 0.4;
+    ly += -by * 0.5 + by * 0.9 - br + this.sy * 0.4 - this.land * 0.03;
+    lrz += this.sx * 0.8;
+    lry += this.sx * 0.8;
+    const pb = this.phoneBump;
+    lz += pb * 0.035;
+    ly += pb * 0.012;
+    lrz -= pb * 0.05;
+    const low = clamp((3 - G.clock) / 3) * (G.live ? 1 : 0);
+    if (low > 0) {
+      const f = G.clock < 1.6 ? 13 : 8;
+      lx += Math.sin(t * f * 4.1) * 0.0016 * low * red;
+      lrz += Math.sin(t * f * 3) * 0.012 * low * red;
+      lz += low * 0.02;
+    }
+    ly -= kk * 0.02;
+    lrz += kk * 0.16;
+    lrz -= this.slide * 0.16;
+    ly -= this.slide * 0.01;
+    lz += this.dash * 0.03;
+    if (idP) {
+      lx += idP * 0.06;
+      ly += idP * 0.035;
+      lz += idP * 0.05;
+      lry -= idP * 0.12;
+    }
+    if (this.reloadT >= 0) {
+      const u = this.reloadT / this.reloadD;
+      const q = bump(u, 0.05, 0.5, 0.95);
+      ly -= q * 0.018;
+      lrz -= q * 0.06;
+      lx += q * 0.012;
+    }
+    if (special === 'katana') {
+      const k = smooth(0, 0.1, this.spT) * (1 - smooth(0.34, 0.5, this.spT));
+      if (!portrait) lx -= 0.03 * k;
+      ly -= 0.03 * k;
+    }
+    // the clock is the health bar: whatever the hand does, its digits stay on screen
+    const edge = Math.tan((G.gfx.vmCam.fov * Math.PI) / 360) * -lz,
+      pad = portrait ? 0.04 : 0.052;
+    lx = Math.max(lx, pad - edge * G.gfx.aspect);
+    ly = Math.max(ly, pad - edge);
     L.position.set(lx, ly, lz);
     L.rotation.set(lrx, lry, lrz, 'YXZ');
     const f = this.handL.f;

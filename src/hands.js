@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, PAL, V3, TAU, lerp } from './core.js';
 import { toonMat } from './gfx.js';
-import { GB, M, P, loft, model } from './geom.js';
+import { GB, M, P, loft, model, unpack } from './geom.js';
 import { A } from './atlas.js';
 import REVOLVER from './models/revolver.js';
 import SMG from './models/smg.js';
@@ -56,6 +56,7 @@ function rig(data, mat, parents = {}) {
   for (const k of Object.keys(m).sort((a, b) => !!parents[a] - !!parents[b])) { if (k === 'body') continue; const p = parents[k], o = p ? m[p].at : [0, 0, 0], q = m[k].at; u[k] = grp(p ? u[p] : r, q[0] - o[0], q[1] - o[1], q[2] - o[2]); u[k].add(new THREE.Mesh(m[k].geo, mat)); }
   return r;
 }
+export const loadGuns = () => Promise.all([REVOLVER, SMG, SHOTGUN].map(unpack)); // before the first ViewModel
 export const GUNS = {
   revolver(mat) { const r = rig(REVOLVER, mat, { cyl: 'swing' }), u = r.userData; u.muzzle = V3(0, .0395, -.3); u.eject = V3(.02, .03, -.04); return r; },
   smg(mat) { const r = rig(SMG, mat), u = r.userData; u.muzzle = V3(0, .034, -.245); u.eject = V3(.025, .045, -.04); return r; },

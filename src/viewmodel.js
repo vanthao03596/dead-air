@@ -10,7 +10,7 @@ export class ViewModel {
   setRunner(who) {
     if (this.who === who) return; this.who = who; this.root.clear(); const S = STYLE[who]; this.right = new THREE.Group(); this.left = new THREE.Group(); this.root.add(this.right, this.left);
     this.handR = new Hand(who, 1, this.mR); this.handR.root.matrixAutoUpdate = false; const m = GRIP_M.clone(); m.scale(_v.set(S.scale, S.scale, S.scale)); this.handR.root.matrix.copy(m); this.handR.pose(POSES.grip); this.gunG = new THREE.Group(); this.right.add(this.gunG); this.gunG.add(this.handR.root);
-    this.guns = {}; for (const k of [G.run.gun.key, 'katana', 'tesla', 'boombox', 'hook']) { const g = GUNS[k](this.mG); g.visible = false; this.gunG.add(g); this.guns[k] = g; } this.cur = null; this.show(G.run.gun.key);
+    this.guns = {}; for (const k of [G.run.gun.key, 'katana', 'tesla', 'boombox', 'hook']) { const g = GUNS[k](this.mG); g.visible = false; this.gunG.add(g); this.guns[k] = g; } this.cur = null; this.special = null; this.spT = -1; this.show(G.run.gun.key);
     this.handL = new Hand(who, -1, this.mL); this.phone = buildPhone(who, this.mP, G.phone.tex); this.left.add(this.phone); const h = this.handL.root; h.position.set(-.012, -.026, -.031); h.rotation.set(0, 0, -1.02); this.handL.pose(POSES.phone); this.left.add(h); // the hand lies diagonally behind the phone
     this.boot = buildBoot(who, this.mB); this.boot.visible = false; this.root.add(this.boot);
   }

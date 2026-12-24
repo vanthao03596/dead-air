@@ -1,6 +1,6 @@
 // First-person rig: phone hand, weapon hand, boot; all animation is layered procedurally.
 import * as THREE from 'three';
-import { G, PAL, V3, clamp, lerp, damp, easeOut, easeIn, easeBack, smooth, rr, R, TAU } from './core.js';
+import { G, V3, clamp, lerp, damp, easeOut, smooth, rr, R, TAU } from './core.js';
 import { toonMat } from './gfx.js';
 import { Hand, GUNS, POSES, GRIP_M, STYLE, buildPhone, buildBoot } from './hands.js';
 const _v = new THREE.Vector3(),
@@ -264,7 +264,6 @@ export class ViewModel {
         const u = this.reloadT / this.reloadD;
         if (u >= 1) this.reloadT = -1;
         else if (g === 'revolver') {
-          const o = bump(u, 0.02, 0.16, 0.2) || 0;
           const sw = u < 0.72 ? smooth(0.04, 0.16, u) : 1 - smooth(0.74, 0.82, u);
           U.swing.rotation.z = sw * 1.55;
           U.swing.position.x = -0.012 - sw * 0.004;
@@ -327,8 +326,7 @@ export class ViewModel {
       pose = POSES.grip;
       if (special === 'katana') {
         pose = POSES.fist;
-        const w = smooth(0, 0.07, s),
-          c = smooth(0.07, 0.2, s),
+        const c = smooth(0.07, 0.2, s),
           e = smooth(0.34, 0.5, s);
         x = lerp(0.25, 0.02, c) * asp;
         y = lerp(-0.13, -0.19, c);

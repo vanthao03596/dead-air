@@ -1,6 +1,6 @@
 // Close-up 3D runner busts for the green room. Same designs as the phone portraits, facing +Z, chin at the origin.
 import * as THREE from 'three';
-import { G, PAL, V3, clamp, lerp, damp, smooth, TAU } from './core.js';
+import { G, PAL, V3, lerp, damp, smooth, TAU } from './core.js';
 import { toonMat } from './gfx.js';
 import { GB, M, P, loft, extrude } from './geom.js';
 import { Hand, POSES, buildPhone } from './hands.js';
@@ -207,7 +207,7 @@ export class Bust {
         bot.push([u * w * 0.93, c * 0.013 + u * tilt - h * 0.5 * (1 - c * 0.55)]);
       }
       const pts = [...bot, ...top.reverse()];
-      const cy = tilt * 0;
+      const cy = 0;
       const grow = pts.map(([x, q]) => [x * 1.13, (q - cy) * 1.05 + (q > (x / w) * tilt ? 0.0045 : -0.0045)]);
       plate(g, grow, 0, 0.012, INK, k);
       plate(g, pts, 0.005, 0.012, 0xfffdf6, k, { e: 0.4 });

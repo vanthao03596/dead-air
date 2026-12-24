@@ -260,7 +260,10 @@ export class GreenRoom {
     this.b.armY = 0.1;
     this.b.wire();
     const cx = (P_ ? -0.5 : -0.1) * th * a * (1.55 - CZ);
-    if (this.cut) G.world.breakProp && this.cut.x !== cx && ((this.cut.alive = false), G.world.clearProps?.());
+    if (this.cut && G.world.breakProp && this.cut.x !== cx) {
+      this.cut.alive = false;
+      G.world.clearProps?.();
+    }
     this.cx = cx;
     if (!this.cut) this.spawnCut();
   }

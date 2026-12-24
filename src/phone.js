@@ -1,6 +1,6 @@
 // Live phone screen and the animated 2D runner portraits.
 import * as THREE from 'three';
-import { G, CSS, clamp, TAU, lerp } from './core.js';
+import { CSS, TAU, lerp } from './core.js';
 const poly = (c, pts, f, lw = 5, st = CSS.ink) => {
   c.beginPath();
   pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
@@ -565,7 +565,7 @@ export function drawPortrait(c, who, mood, t, x = 0, y = 0, s = 1, bg = true) {
     const bl = Math.sin(t * 1.3) > 0.985 ? 0.15 : 1;
     for (const d of [-1, 1]) {
       ell(c, m + d * 25, 112, 15, eo * bl, CSS.white, 5);
-      const lx = mood === 'panic' ? Math.sin(t * 40) * 2 : d * 0 + Math.sin(t * 0.9) * 3;
+      const lx = mood === 'panic' ? Math.sin(t * 40) * 2 : Math.sin(t * 0.9) * 3;
       ell(c, m + d * 25 + lx, 113, mood === 'panic' ? 4 : 8, Math.min(eo, mood === 'panic' ? 5 : 10) * bl, '#1b9d92');
       ell(c, m + d * 25 + lx, 113, 4, 5 * bl, CSS.ink);
       ell(c, m + d * 25 + lx - 3, 108, 3, 3 * bl, '#fff');

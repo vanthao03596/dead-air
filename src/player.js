@@ -1,5 +1,4 @@
 // Movement, shooting, kicks, specials, Focus and the body the clock keeps alive.
-import * as THREE from 'three';
 import {
   G,
   PAL,
@@ -20,11 +19,8 @@ import {
 import { segDist } from './enemies.js';
 import { setTimeout0 } from './fx.js';
 const _f = V3(),
-  _r = V3(),
   _a = V3(),
-  _b = V3(),
-  _m = V3(),
-  _d = V3();
+  _b = V3();
 export class Player {
   constructor() {
     this.reset(0, 0, 0);
@@ -275,7 +271,6 @@ export class Player {
       return;
     }
     if (this.hook?.zip) {
-      const e = this.hook.e;
       const tx = this.hook.x,
         ty = this.hook.y,
         tz = this.hook.z;
@@ -396,8 +391,6 @@ export class Player {
         L.cool -= wdt;
         if (L.cool <= 0 && segDist(this.x, this.z, L) < this.r + 0.04 && L.y > this.y && L.y < this.y + this.h) {
           L.cool = 0.9;
-          const nx = -(L.bz - L.az),
-            nz = L.bx - L.ax;
           if (this.hurt(1, this.x + this.vx * 0.1, L.y, this.z + this.vz * 0.1)) {
             G.audio.play('zap', { v: 0.6 });
             G.fx.sparks(this.x, this.y + 1, this.z, 6, 0xff5060, 5);
@@ -426,8 +419,6 @@ export class Player {
     G.stats.falls++;
     const s = this.safe;
     this.iframe = 0;
-    const px = this.x,
-      pz = this.z;
     this.x = s.x;
     this.y = s.y + 0.02;
     this.z = s.z;
@@ -691,8 +682,7 @@ export class Player {
     G.ep.onShot?.();
   }
   trace(e, d, g, mz, hits) {
-    let from = 0,
-      pierce = g.pierce || 0;
+    let pierce = g.pierce || 0;
     const w = G.world;
     let wall = w.ray(e.x, e.y, e.z, d.x, d.y, d.z, g.range);
     let end = wall ? wall.t : g.range;
@@ -956,8 +946,7 @@ export class Player {
       dy = d.y,
       dz = d.z,
       dist = 4.6;
-    let bt = null,
-      bs = 6.4;
+    let bs = 6.4;
     for (const t of G.targets()) {
       const h = t.aimPos(_b);
       const x = h.x - this.x,
@@ -966,7 +955,6 @@ export class Player {
         l = Math.hypot(x, z);
       if (l < bs && (x * d.x + z * d.z) / l > 0.8 && Math.abs(y) < 2.6) {
         bs = l;
-        bt = t;
         dx = x / l;
         dz = z / l;
         dy = clamp(y / l, -0.6, 0.6);
@@ -977,10 +965,8 @@ export class Player {
     this.iframe = Math.max(this.iframe, 0.28);
     G.audio.play('katana');
     const x0 = this.x,
-      z0 = this.z,
-      y0 = this.y;
+      z0 = this.z;
     setTimeout0(() => {
-      const cut = (e, x, z) => e.x + 0;
       let n = 0;
       const x1 = this.x + dx * 2,
         z1 = this.z + dz * 2;

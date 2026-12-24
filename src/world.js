@@ -1,11 +1,10 @@
 // Collision, navigation, props, hazards and room visibility.
 import * as THREE from 'three';
-import { G, PAL, clamp, rr, V3, TAU, RNG } from './core.js';
-import { toonMat, fxMat, shared, mkLight, setLights } from './gfx.js';
+import { G, PAL, TAU } from './core.js';
+import { toonMat, fxMat, setLights } from './gfx.js';
 import { GB, M, P, instanced } from './geom.js';
 import { A } from './atlas.js';
-const CELL = 4,
-  key = (x, z) => (Math.floor(x / CELL) + 512) * 1024 + Math.floor(z / CELL) + 512;
+const CELL = 4;
 export class World {
   constructor() {
     this.root = new THREE.Group();
@@ -479,7 +478,6 @@ export class World {
     }
     let last = c;
     const w = n.w;
-    let sx = 0;
     for (let s = 0; s < steps; s++) {
       let b = c,
         bv = f[c];
@@ -500,7 +498,6 @@ export class World {
       c = b;
       if (s > 1 && !this.walkLine(x, z, c, mode)) break;
       last = c;
-      sx++;
     }
     out.x = n.x0 + ((last % w) + 0.5) * n.s;
     out.z = n.z0 + (((last / w) | 0) + 0.5) * n.s;

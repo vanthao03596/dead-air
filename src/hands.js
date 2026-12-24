@@ -1,9 +1,8 @@
 // Articulated gloved hands, phone, weapons and boot. Geometry is shared by the first-person rig and the green room.
 import * as THREE from 'three';
-import { G, PAL, V3, TAU, lerp } from './core.js';
+import { PAL, V3, TAU, lerp } from './core.js';
 import { toonMat } from './gfx.js';
 import { GB, M, P, loft, model, unpack } from './geom.js';
-import { A } from './atlas.js';
 import REVOLVER from './models/revolver.js';
 import SMG from './models/smg.js';
 import SHOTGUN from './models/shotgun.js';

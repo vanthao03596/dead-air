@@ -1,6 +1,6 @@
 // Android models, tactics, hit volumes, dismemberment, attack-slot director and enemy projectiles.
 import * as THREE from 'three';
-import { G, PAL, clamp, lerp, damp, rr, R, V3, TAU, wrapPi, GAIN, easeOut, smooth } from './core.js';
+import { G, PAL, clamp, lerp, damp, rr, R, V3, wrapPi, smooth } from './core.js';
 import { toonMat } from './gfx.js';
 import { GB, M, P, loft } from './geom.js';
 import { setTimeout0 } from './fx.js';
@@ -379,8 +379,6 @@ const _m = new THREE.Matrix4(),
   _o = new THREE.Vector3(),
   _d = new THREE.Vector3(),
   _v = new THREE.Vector3(),
-  _q = new THREE.Quaternion(),
-  _s = new THREE.Vector3(),
   out = {};
 export class Enemy {
   constructor(kind, x, y, z, o = {}) {
@@ -656,7 +654,6 @@ export class Enemy {
     }
     if (st === 'hooked') {
       this.drop();
-      const d = Math.hypot(dx, dz);
       const tx = p.x + p.fx * 1.7,
         tz = p.z + p.fz * 1.7;
       const ex = tx - this.x,
@@ -1607,8 +1604,7 @@ export class Enemy {
     this.poseT = 0;
     const j = this.j,
       t = this.t,
-      st = this.state,
-      K = this.K;
+      st = this.state;
     const root = this.root;
     root.position.set(this.x, this.y, this.z);
     root.rotation.set(0, this.yaw, 0);

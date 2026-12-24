@@ -1,6 +1,6 @@
 // Renderer: cel-shaded MRT scene pass, separate hands pass, ink + SSR + bloom + VHS composite.
 import * as THREE from 'three';
-import { G, PAL, clamp, damp } from './core.js';
+import { G, clamp } from './core.js';
 THREE.ColorManagement.enabled = false;
 export const NL = 8;
 const c3 = (h) => new THREE.Color(h);

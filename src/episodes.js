@@ -1,30 +1,9 @@
 // Episode rules: the clock economy, combo, takes, and the four shows.
 import * as THREE from 'three';
-import {
-  G,
-  PAL,
-  GAIN,
-  LOSS,
-  RUNNERS,
-  EPISODES,
-  SET_NAMES,
-  SET_KEYS,
-  clamp,
-  lerp,
-  damp,
-  rr,
-  R,
-  V3,
-  TAU,
-  RNG,
-  smooth,
-  easeOut,
-  easeIn,
-  SPECIAL_KEYS,
-} from './core.js';
-import { shared, mkLight, toonMat } from './gfx.js';
-import { MB, buildFloor, applySet, SETS, MODULES } from './rooms.js';
-import { Enemy, segDist, KIND } from './enemies.js';
+import { G, PAL, GAIN, SET_NAMES, SET_KEYS, clamp, lerp, rr, R, V3, TAU, RNG, easeOut } from './core.js';
+import { shared, mkLight } from './gfx.js';
+import { MB, buildFloor, applySet } from './rooms.js';
+import { Enemy } from './enemies.js';
 import { setTimeout0, timers } from './fx.js';
 import { GB, M, P } from './geom.js';
 import { A } from './atlas.js';
@@ -552,10 +531,8 @@ export class Pilot extends Episode {
           b = e;
         }
       }
-    const cur = this.mods[this.enter];
     if (b && (b.awake || bd < 13)) return { x: b.x, z: b.z, label: 'THREAT', e: b };
     if (this.queue.length) {
-      const m = this.mods[Math.min(this.enter, this.mods.length - 1)];
       const nx = this.mods[this.enter + 1];
       if (nx) return { x: (nx.x0 + nx.x1) / 2, z: (nx.z0 + nx.z1) / 2, label: 'NEXT ROOM' };
     }
@@ -692,7 +669,10 @@ export class Pilot extends Episode {
         G.fx.smoke(x, 0.3, z, 6, 0xb7a9d8, 0.8);
         G.audio.at('slam', x, 0, z);
       }, 0.7);
-      if (R() < 0.4) (G.fx.boom(rr(-9, 9), rr(2, 7), rr(-19, -12), 2.5), G.audio.at('boom', 0, 4, -15, 0.8));
+      if (R() < 0.4) {
+        G.fx.boom(rr(-9, 9), rr(2, 7), rr(-19, -12), 2.5);
+        G.audio.at('boom', 0, 4, -15, 0.8);
+      }
     }
     if (t > 3.4) G.gfx.U.uFade.value = clamp((t - 3.4) / 0.7);
     if (t > 4.2) {
@@ -892,7 +872,7 @@ export class Rush extends Episode {
         b.box((x0 + x1) / 2, 0, zz, x1 - x0, 3.6, 0.4, b.set.low, { p: 6, a: 3 });
         b.box(gx + s * 2.1, 0, zz, 0.22, 3.9, 0.56, PAL.mag, { nc: true, e: 1, p: 12 });
       }
-      b.box(gx, 3.6, zz, 9 > 4 ? 4.4 : 4, 0.5, 0.5, 0x241a48, { nc: true });
+      b.box(gx, 3.6, zz, 4.4, 0.5, 0.5, 0x241a48, { nc: true });
       b.sign('gate', gx, 3.86, zz + 0.27, 1.8, 0.6, 0, { e: 1 });
       const m = b.finish(names[j]);
       m.idx = j;
@@ -1009,7 +989,7 @@ export class Rush extends Episode {
         s.spawned = true;
         for (let i = 0; i < s.n; i++) {
           const q = s.m.spawns[i];
-          const e = this.spawnEnemy(q.role, q.x, q.role === 'camera' ? 1.4 : 0, q.z, { yaw: 0 });
+          this.spawnEnemy(q.role, q.x, q.role === 'camera' ? 1.4 : 0, q.z, { yaw: 0 });
         }
       }
     for (const e of G.enemies)
@@ -1118,7 +1098,7 @@ export class Freight extends Episode {
       b.box(0, 6.8, s * (H - 0.5), H * 2, 0.4, 0.5, 0x24336b, { nc: true });
     }
     // relay
-    const c = w.addBox(-0.75, 0, -0.75, 0.75, 2.4, 0.75, { kind: 'relay', surf: 'metal' });
+    w.addBox(-0.75, 0, -0.75, 0.75, 2.4, 0.75, { kind: 'relay', surf: 'metal' });
     g.cbox(0, 0.25, 0, 1.9, 0.5, 1.9, 0.1, 0x2f2558, { g: 0.4 });
     g.cbox(0, 1.1, 0, 1.3, 1.3, 1.3, 0.12, 0x3f7f9c, { g: 0.5 });
     for (let k = 0; k < 4; k++) {
@@ -1153,10 +1133,9 @@ export class Freight extends Episode {
     b.prop('crate', -3.8, -2.8, 0.2);
     b.prop('crate', 3.9, 3.2, 0.5);
     b.prop('crate', -3.2, 3.9, 0);
-    b.prop('vend0', 5.2, -5.2, (-Math.PI / 4) * 0 - (Math.PI / 2) * 0);
+    b.prop('vend0', 5.2, -5.2, 0);
     b.prop('vend1', -5.2, 5.2, Math.PI);
     b.finish('lift');
-    const m = w.mods[0];
     w.buildNav(); // moving shaft
     this.shaft = [];
     for (let k = 0; k < 5; k++) {
@@ -1552,7 +1531,6 @@ export class Range extends Episode {
   build() {
     G.live = false;
     const w = G.world;
-    const pos = this.keepPos;
     w.clear();
     const set = SET_KEYS.includes(G.opt.set) ? G.opt.set : 'lobby';
     applySet(set);

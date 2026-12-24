@@ -4,70 +4,1099 @@ import { G, PAL, V3, clamp, lerp, damp, smooth, TAU } from './core.js';
 import { toonMat } from './gfx.js';
 import { GB, M, P, loft, extrude } from './geom.js';
 import { Hand, POSES, buildPhone } from './hands.js';
-const INK = 0x1c1630, HP = Math.PI / 2, BRASS = 0xd9a45c;
+const INK = 0x1c1630,
+  HP = Math.PI / 2,
+  BRASS = 0xd9a45c;
 // tapered tube through points: hair locks, straps, moustaches, cables
 export function tube(pts, rad, o = {}) {
-  const seg = o.seg || 9, cv = new THREE.CatmullRomCurve3(pts), N = o.n || pts.length * 4, F = cv.computeFrenetFrames(N, false), pos = [], idx = [], fl = o.flat || 1; const c = new THREE.Vector3(), n = new THREE.Vector3();
-  for (let i = 0; i <= N; i++) { const u = i / N; cv.getPointAt(u, c); const q = u * (rad.length - 1), k = Math.min(q | 0, rad.length - 2), r = lerp(rad[k], rad[k + 1], q - k); for (let j = 0; j < seg; j++) { const a = j / seg * TAU; n.copy(F.normals[i]).multiplyScalar(Math.cos(a) * fl).addScaledVector(F.binormals[i], Math.sin(a)); pos.push(c.x + n.x * r, c.y + n.y * r, c.z + n.z * r); } }
-  for (let i = 0; i < N; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; idx.push(a, b, a + seg, b, b + seg, a + seg); }
-  for (const [i, d] of [[0, 1], [N, -1]]) { cv.getPointAt(i / N, c); const ci = pos.length / 3; pos.push(c.x, c.y, c.z); for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; d > 0 ? idx.push(ci, b, a) : idx.push(ci, a, b); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const q = g.toNonIndexed(); return { p: q.attributes.position.array, n: q.attributes.normal.array };
+  const seg = o.seg || 9,
+    cv = new THREE.CatmullRomCurve3(pts),
+    N = o.n || pts.length * 4,
+    F = cv.computeFrenetFrames(N, false),
+    pos = [],
+    idx = [],
+    fl = o.flat || 1;
+  const c = new THREE.Vector3(),
+    n = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    cv.getPointAt(u, c);
+    const q = u * (rad.length - 1),
+      k = Math.min(q | 0, rad.length - 2),
+      r = lerp(rad[k], rad[k + 1], q - k);
+    for (let j = 0; j < seg; j++) {
+      const a = (j / seg) * TAU;
+      n.copy(F.normals[i])
+        .multiplyScalar(Math.cos(a) * fl)
+        .addScaledVector(F.binormals[i], Math.sin(a));
+      pos.push(c.x + n.x * r, c.y + n.y * r, c.z + n.z * r);
+    }
+  }
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < seg; j++) {
+      const a = i * seg + j,
+        b = i * seg + ((j + 1) % seg);
+      idx.push(a, b, a + seg, b, b + seg, a + seg);
+    }
+  for (const [i, d] of [
+    [0, 1],
+    [N, -1],
+  ]) {
+    cv.getPointAt(i / N, c);
+    const ci = pos.length / 3;
+    pos.push(c.x, c.y, c.z);
+    for (let j = 0; j < seg; j++) {
+      const a = i * seg + j,
+        b = i * seg + ((j + 1) % seg);
+      d > 0 ? idx.push(ci, b, a) : idx.push(ci, a, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const q = g.toNonIndexed();
+  return { p: q.attributes.position.array, n: q.attributes.normal.array };
 }
-const p3 = a => a.map(q => V3(...q)); const I = M();
-const wrap = k => v => { v.z -= v.x * v.x * k; };
+const p3 = (a) => a.map((q) => V3(...q));
+const I = M();
+const wrap = (k) => (v) => {
+  v.z -= v.x * v.x * k;
+};
 const plate = (g, pts, z, d, c, k = 4, o = {}) => g.add(extrude(pts, d), M(0, 0, z), c, { def: wrap(k), ...o });
-const both = (g, pts, z, d, c, k, o) => { for (const s of [-1, 1]) plate(g, pts.map(([x, y]) => [x * s, y]), z, d, c, k, o); };
-const starPts = (r, q, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = HP + i / (n * 2) * TAU, k = i % 2 ? q : r; return [Math.cos(a) * k, Math.sin(a) * k]; });
+const both = (g, pts, z, d, c, k, o) => {
+  for (const s of [-1, 1])
+    plate(
+      g,
+      pts.map(([x, y]) => [x * s, y]),
+      z,
+      d,
+      c,
+      k,
+      o,
+    );
+};
+const starPts = (r, q, n = 5) =>
+  Array.from({ length: n * 2 }, (_, i) => {
+    const a = HP + (i / (n * 2)) * TAU,
+      k = i % 2 ? q : r;
+    return [Math.cos(a) * k, Math.sin(a) * k];
+  });
 export class Bust {
   constructor(who) {
-    this.who = who; this.root = new THREE.Group(); this.root.rotation.order = 'YXZ'; this.t = 0; this.m = { skin: toonMat({ id: 21, rim: .8, nofog: true }), hair: toonMat({ id: 22, rim: .85, nofog: true }), cloth: toonMat({ id: 23, rim: .8, nofog: true }), gear: toonMat({ id: 25, rim: .5, nofog: true }) };
-    this.body = new THREE.Group(); this.root.add(this.body); this.neck = new THREE.Group(); this.neck.position.set(0, -.02, -.02); this.root.add(this.neck); this.head = new THREE.Group(); this.head.position.set(0, .02, .02); this.neck.add(this.head); this.jaw = new THREE.Group(); this.head.add(this.jaw); this.eyes = new THREE.Group(); this.head.add(this.eyes); this.gum = this.mesh('hair', this.jaw, g => g.sph(0, 0, 0, .5, 0xff7ab8, { sa: 16, sb: 12, g: .75 })); this.gum.scale.setScalar(.0001); this[who]();
+    this.who = who;
+    this.root = new THREE.Group();
+    this.root.rotation.order = 'YXZ';
+    this.t = 0;
+    this.m = {
+      skin: toonMat({ id: 21, rim: 0.8, nofog: true }),
+      hair: toonMat({ id: 22, rim: 0.85, nofog: true }),
+      cloth: toonMat({ id: 23, rim: 0.8, nofog: true }),
+      gear: toonMat({ id: 25, rim: 0.5, nofog: true }),
+    };
+    this.body = new THREE.Group();
+    this.root.add(this.body);
+    this.neck = new THREE.Group();
+    this.neck.position.set(0, -0.02, -0.02);
+    this.root.add(this.neck);
+    this.head = new THREE.Group();
+    this.head.position.set(0, 0.02, 0.02);
+    this.neck.add(this.head);
+    this.jaw = new THREE.Group();
+    this.head.add(this.jaw);
+    this.eyes = new THREE.Group();
+    this.head.add(this.eyes);
+    this.gum = this.mesh('hair', this.jaw, (g) => g.sph(0, 0, 0, 0.5, 0xff7ab8, { sa: 16, sb: 12, g: 0.75 }));
+    this.gum.scale.setScalar(0.0001);
+    this[who]();
     // the arm that shows the live phone: a mirrored left hand, so the forearm runs back to the body
-    const A = this.arm = new THREE.Group(); this.root.add(A); this.mP = toonMat({ id: 24, rim: .5, nofog: true }); this.phone = buildPhone(who, this.mP, G.phone.tex); A.add(this.phone); const mir = new THREE.Group(); mir.scale.x = -1; A.add(mir); this.hand = new Hand(who, -1, toonMat({ id: 23, rim: .7, nofog: true })); const h = this.hand.root; h.position.set(-.012, -.026, -.031); h.rotation.set(0, 0, -1.02); this.hand.pose(POSES.phone); mir.add(h);
+    const A = (this.arm = new THREE.Group());
+    this.root.add(A);
+    this.mP = toonMat({ id: 24, rim: 0.5, nofog: true });
+    this.phone = buildPhone(who, this.mP, G.phone.tex);
+    A.add(this.phone);
+    const mir = new THREE.Group();
+    mir.scale.x = -1;
+    A.add(mir);
+    this.hand = new Hand(who, -1, toonMat({ id: 23, rim: 0.7, nofog: true }));
+    const h = this.hand.root;
+    h.position.set(-0.012, -0.026, -0.031);
+    h.rotation.set(0, 0, -1.02);
+    this.hand.pose(POSES.phone);
+    mir.add(h);
   }
-  mesh(m, p, f) { const g = new GB(); f(g); const q = new THREE.Mesh(g.build(), this.m[m]); q.geometry._keep = true; p.add(q); return q; }
-  skull(K, w = 1, jaw = 1) { this.mesh('skin', this.head, g => g.add(loft([{ y: .012, rx: .05 * jaw, rz: .055, rf: .066, z: .022, sq: 2.3 }, { y: .035, rx: .07 * jaw, rz: .075, rf: .078, z: .016, sq: 2.4 }, { y: .07, rx: .086 * w, rz: .09, rf: .09, z: .01, sq: 2.4 }, { y: .115, rx: .096 * w, rz: .1, rf: .097, z: .004, sq: 2.3 }, { y: .165, rx: .099 * w, rz: .106, rf: .1, sq: 2.2 }, { y: .21, rx: .094 * w, rz: .1, rf: .094 }, { y: .25, rx: .074 * w, rz: .08, rf: .076 }, { y: .275, rx: .036, rz: .04 }], 26), I, K, { g: .3 })); }
-  chin(K, w = 1, d = 0) { this.mesh('skin', this.jaw, g => g.add(loft([{ y: -.004 - d, rx: .026 * w, rz: .03, rf: .046, z: .034, sq: 2.6 }, { y: .012 - d, rx: .044 * w, rz: .05, rf: .066, z: .028, sq: 2.6 }, { y: .034, rx: .066 * w, rz: .07, rf: .076, z: .02, sq: 2.5 }, { y: .056, rx: .077 * w, rz: .08, rf: .079, z: .0165, sq: 2.4 }], 24), I, K, { g: .3 })); }
-  nose(K, y, s = 1) { this.mesh('skin', this.head, g => { g.add(tube(p3([[0, y + .05, .098], [0, y + .018, .113], [0, y - .008, .1235], [0, y - .022, .104]]), [.005 * s, .0095 * s, .0155 * s, .006 * s], { seg: 10 }), I, K, { g: .4 }); }); }
+  mesh(m, p, f) {
+    const g = new GB();
+    f(g);
+    const q = new THREE.Mesh(g.build(), this.m[m]);
+    q.geometry._keep = true;
+    p.add(q);
+    return q;
+  }
+  skull(K, w = 1, jaw = 1) {
+    this.mesh('skin', this.head, (g) =>
+      g.add(
+        loft(
+          [
+            { y: 0.012, rx: 0.05 * jaw, rz: 0.055, rf: 0.066, z: 0.022, sq: 2.3 },
+            { y: 0.035, rx: 0.07 * jaw, rz: 0.075, rf: 0.078, z: 0.016, sq: 2.4 },
+            { y: 0.07, rx: 0.086 * w, rz: 0.09, rf: 0.09, z: 0.01, sq: 2.4 },
+            { y: 0.115, rx: 0.096 * w, rz: 0.1, rf: 0.097, z: 0.004, sq: 2.3 },
+            { y: 0.165, rx: 0.099 * w, rz: 0.106, rf: 0.1, sq: 2.2 },
+            { y: 0.21, rx: 0.094 * w, rz: 0.1, rf: 0.094 },
+            { y: 0.25, rx: 0.074 * w, rz: 0.08, rf: 0.076 },
+            { y: 0.275, rx: 0.036, rz: 0.04 },
+          ],
+          26,
+        ),
+        I,
+        K,
+        { g: 0.3 },
+      ),
+    );
+  }
+  chin(K, w = 1, d = 0) {
+    this.mesh('skin', this.jaw, (g) =>
+      g.add(
+        loft(
+          [
+            { y: -0.004 - d, rx: 0.026 * w, rz: 0.03, rf: 0.046, z: 0.034, sq: 2.6 },
+            { y: 0.012 - d, rx: 0.044 * w, rz: 0.05, rf: 0.066, z: 0.028, sq: 2.6 },
+            { y: 0.034, rx: 0.066 * w, rz: 0.07, rf: 0.076, z: 0.02, sq: 2.5 },
+            { y: 0.056, rx: 0.077 * w, rz: 0.08, rf: 0.079, z: 0.0165, sq: 2.4 },
+          ],
+          24,
+        ),
+        I,
+        K,
+        { g: 0.3 },
+      ),
+    );
+  }
+  nose(K, y, s = 1) {
+    this.mesh('skin', this.head, (g) => {
+      g.add(
+        tube(
+          p3([
+            [0, y + 0.05, 0.098],
+            [0, y + 0.018, 0.113],
+            [0, y - 0.008, 0.1235],
+            [0, y - 0.022, 0.104],
+          ]),
+          [0.005 * s, 0.0095 * s, 0.0155 * s, 0.006 * s],
+          { seg: 10 },
+        ),
+        I,
+        K,
+        { g: 0.4 },
+      );
+    });
+  }
   // a curved grin: ink lip line, white teeth, tooth gaps
-  grin(w, y, tilt, h = .017, z = .101, k = 6) { this.mouth = new THREE.Group(); this.mouth.position.set(0, y, z); this.jaw.add(this.mouth); this.mesh('gear', this.mouth, g => { const top = [], bot = []; for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1; const c = u * u; top.push([u * w, c * .009 + u * tilt + h * .5]); bot.push([u * w * .93, c * .013 + u * tilt - h * .5 * (1 - c * .55)]); } const pts = [...bot, ...top.reverse()]; const cy = tilt * 0; const grow = pts.map(([x, q]) => [x * 1.13, (q - cy) * 1.05 + (q > (x / w * tilt) ? .0045 : -.0045)]); plate(g, grow, 0, .012, INK, k); plate(g, pts, .005, .012, 0xfffdf6, k, { e: .4 }); for (let i = -2; i <= 2; i++) g.box(i * w * .33, i * .33 * tilt + (i * .33) ** 2 * .008, .0125 - (i * w * .33) ** 2 * k, .0016, h * .86, .002, 0x8f88a8); }); }
+  grin(w, y, tilt, h = 0.017, z = 0.101, k = 6) {
+    this.mouth = new THREE.Group();
+    this.mouth.position.set(0, y, z);
+    this.jaw.add(this.mouth);
+    this.mesh('gear', this.mouth, (g) => {
+      const top = [],
+        bot = [];
+      for (let i = 0; i <= 8; i++) {
+        const u = (i / 8) * 2 - 1;
+        const c = u * u;
+        top.push([u * w, c * 0.009 + u * tilt + h * 0.5]);
+        bot.push([u * w * 0.93, c * 0.013 + u * tilt - h * 0.5 * (1 - c * 0.55)]);
+      }
+      const pts = [...bot, ...top.reverse()];
+      const cy = tilt * 0;
+      const grow = pts.map(([x, q]) => [x * 1.13, (q - cy) * 1.05 + (q > (x / w) * tilt ? 0.0045 : -0.0045)]);
+      plate(g, grow, 0, 0.012, INK, k);
+      plate(g, pts, 0.005, 0.012, 0xfffdf6, k, { e: 0.4 });
+      for (let i = -2; i <= 2; i++)
+        g.box(
+          i * w * 0.33,
+          i * 0.33 * tilt + (i * 0.33) ** 2 * 0.008,
+          0.0125 - (i * w * 0.33) ** 2 * k,
+          0.0016,
+          h * 0.86,
+          0.002,
+          0x8f88a8,
+        );
+    });
+  }
   rico() {
-    const K = 0xEDB58E, K2 = 0xC98263, H = 0xF6E3AE, H2 = 0xE2BE74; this.skull(K); this.chin(K, 1.02, .004); this.nose(K2, .082, 1); this.grin(.036, .045, .006);
-    this.mesh('skin', this.head, g => { for (const s of [-1, 1]) { g.sph(s * .1, .108, -.012, .021, K, { sx: .55, sy: 1.25, sa: 10, sb: 8 }); g.add(tube(p3([[s * .032, .068, .0965], [s * .0485, .046, .0815], [s * .047, .027, .0805]]), [.002, .0032, .001], { seg: 5 }), I, K2); } }); this.mesh('skin', this.jaw, g => g.box(0, .013, .0965, .003, .013, .004, K2));
-    this.mesh('hair', this.head, g => { g.sph(0, .182, -.018, .108, H2, { sa: 18, sb: 12, sy: .98 }); // pompadour: thick locks rolled up, forward and back
-      for (let i = -4; i <= 4; i++) { const x = i * .0215, k = 1 - Math.abs(i) * .055, t = i * .0035; g.add(tube(p3([[x * .95, .192, .086], [x * 1.1 + .008, .205 + t, .142 * k], [x * 1.22 + .02, .248 + t * 1.6, .148 * k], [x * 1.24 + .026, .283 * (1 - Math.abs(i) * .016) + t * 1.6, .085], [x * 1.16 + .016, .284, -.01], [x, .235, -.1], [x * .8, .14, -.12]]), [.010, .02, .027, .028, .025, .02, .006]), I, i % 2 ? H : 0xFCEFC6, { g: .55 }); }
-      for (const s of [-1, 1]) { g.add(tube(p3([[s * .097, .082, .03], [s * .103, .128, .036], [s * .108, .176, .022], [s * .108, .215, -.03], [s * .075, .19, -.112]]), [.004, .013, .021, .026, .01]), I, H2, { g: .4 }); g.add(tube(p3([[s * .09, .172, .066], [s * .108, .205, .035], [s * .112, .235, -.03], [s * .08, .21, -.11]]), [.007, .02, .025, .008]), I, H, { g: .5 }); }
-      g.add(tube(p3([[.03, .205, .11], [.052, .186, .133], [.05, .158, .134], [.036, .144, .128]]), [.009, .010, .007, .001]), I, 0xFCEFC6, { g: .5 }); for (const s of [-1, 1]) g.add(tube(p3([[s * .022, .163, .121], [s * .055, .172, .113], [s * .088, .162, .086]]), [.004, .0062, .002], { seg: 6 }), I, 0xB98F4A); });
-    this.mesh('gear', this.head, g => { const L = [[.007, .152], [.104, .156], [.1, .112], [.062, .095], [.022, .106]], q = [[.013, .147], [.097, .150], [.094, .115], [.061, .101], [.026, .111]]; both(g, L, .119, .016, 0x2C2452, 4.6, { g: .5 }); plate(g, [[-.012, .15], [.012, .15], [.012, .138], [-.012, .138]], .121, .016, 0x2C2452, 4.6); both(g, q, .1235, .012, 0x4CD7E0, 4.6, { e: .55 }); both(g, [[.021, .1195], [.096, .1225], [.094, .115], [.061, .101], [.026, .111]], .1245, .012, PAL.mag, 4.6, { e: .55 }); for (const s of [-1, 1]) { const x = s > 0 ? .03 : -.082; plate(g, [[x + .012, .1475], [x + .03, .1485], [x + .018, .1255], [x, .1245]], .1255, .012, 0xffffff, 4.6, { e: .8 }); plate(g, [[x + .036, .1488], [x + .041, .149], [x + .029, .126], [x + .024, .1258]], .1255, .012, 0xffffff, 4.6, { e: .8 }); g.rod(V3(s * .1, .14, .068), V3(s * .106, .128, -.02), .0045, 0x2C2452, { seg: 6 }); } });
-    this.mesh('skin', this.neck, g => g.add(loft([{ y: -.13, rx: .068, rz: .062, z: -.012 }, { y: -.04, rx: .056, rz: .055 }, { y: .06, rx: .058, rz: .058 }], 18), I, K2, { g: .2 }));
-    this.mesh('cloth', this.body, g => { const J = 0x4A3FA8; g.add(loft([{ y: -.62, rx: .235, rz: .13, sq: 2.8 }, { y: -.36, rx: .25, rz: .14, sq: 2.9 }, { y: -.21, rx: .255, rz: .128, sq: 2.8 }, { y: -.145, rx: .205, rz: .105, sq: 2.4 }, { y: -.1, rx: .115, rz: .085, z: -.012 }], 26), I, J, { g: .45 }); plate(g, [[-.06, -.1], [.06, -.1], [.03, -.42], [-.03, -.42]], .128, .03, PAL.white, 2.5); for (const s of [-1, 1]) { g.push(M(s * .075, -.082, .066, -.15, s * -.62, s * .08)); g.add(extrude([[-.05, -.06], [.048, -.075], [.035, .052], [-.036, .062]], .012, { bevel: .004 }), I, PAL.white, { g: .4 }); g.box(0, -.066, .009, .088, .008, .004, PAL.mag); g.pop(); plate(g, [[s * .052, -.13], [s * .105, -.15], [s * .06, -.42], [s * .032, -.42]], .137, .02, 0x6E60DA, 2.6, { g: .5 }); for (let i = 0; i < 2; i++) g.add(extrude(starPts(.021, .009), .006), M(s * (.155 - i * .012), -.235 - i * .062, .124 + i * .004, 0, s * .42, s * -.15), i ? PAL.white : PAL.mag, { e: .15 }); g.add(tube(p3([[s * .1, -.115, -.04], [s * .06, -.055, -.085], [0, -.04, -.1]]), [.03, .04, .04], { flat: .35 }), I, PAL.white); g.add(loft([{ y: -.6, rx: .066, rz: .07, x: s * .31 }, { y: -.38, rx: .07, rz: .076, x: s * .292 }, { y: -.24, rx: .068, rz: .074, x: s * .255 }, { y: -.175, rx: .04, rz: .05, x: s * .21 }], 14), I, J, { g: .45 }); for (let i = 0; i < 6; i++) g.box(s * (.362 + i * .002), -.3 - i * .042, .012, .008, .036, .06, PAL.white, { rz: s * .25 }); } });
+    const K = 0xedb58e,
+      K2 = 0xc98263,
+      H = 0xf6e3ae,
+      H2 = 0xe2be74;
+    this.skull(K);
+    this.chin(K, 1.02, 0.004);
+    this.nose(K2, 0.082, 1);
+    this.grin(0.036, 0.045, 0.006);
+    this.mesh('skin', this.head, (g) => {
+      for (const s of [-1, 1]) {
+        g.sph(s * 0.1, 0.108, -0.012, 0.021, K, { sx: 0.55, sy: 1.25, sa: 10, sb: 8 });
+        g.add(
+          tube(
+            p3([
+              [s * 0.032, 0.068, 0.0965],
+              [s * 0.0485, 0.046, 0.0815],
+              [s * 0.047, 0.027, 0.0805],
+            ]),
+            [0.002, 0.0032, 0.001],
+            { seg: 5 },
+          ),
+          I,
+          K2,
+        );
+      }
+    });
+    this.mesh('skin', this.jaw, (g) => g.box(0, 0.013, 0.0965, 0.003, 0.013, 0.004, K2));
+    this.mesh('hair', this.head, (g) => {
+      g.sph(0, 0.182, -0.018, 0.108, H2, { sa: 18, sb: 12, sy: 0.98 }); // pompadour: thick locks rolled up, forward and back
+      for (let i = -4; i <= 4; i++) {
+        const x = i * 0.0215,
+          k = 1 - Math.abs(i) * 0.055,
+          t = i * 0.0035;
+        g.add(
+          tube(
+            p3([
+              [x * 0.95, 0.192, 0.086],
+              [x * 1.1 + 0.008, 0.205 + t, 0.142 * k],
+              [x * 1.22 + 0.02, 0.248 + t * 1.6, 0.148 * k],
+              [x * 1.24 + 0.026, 0.283 * (1 - Math.abs(i) * 0.016) + t * 1.6, 0.085],
+              [x * 1.16 + 0.016, 0.284, -0.01],
+              [x, 0.235, -0.1],
+              [x * 0.8, 0.14, -0.12],
+            ]),
+            [0.01, 0.02, 0.027, 0.028, 0.025, 0.02, 0.006],
+          ),
+          I,
+          i % 2 ? H : 0xfcefc6,
+          { g: 0.55 },
+        );
+      }
+      for (const s of [-1, 1]) {
+        g.add(
+          tube(
+            p3([
+              [s * 0.097, 0.082, 0.03],
+              [s * 0.103, 0.128, 0.036],
+              [s * 0.108, 0.176, 0.022],
+              [s * 0.108, 0.215, -0.03],
+              [s * 0.075, 0.19, -0.112],
+            ]),
+            [0.004, 0.013, 0.021, 0.026, 0.01],
+          ),
+          I,
+          H2,
+          { g: 0.4 },
+        );
+        g.add(
+          tube(
+            p3([
+              [s * 0.09, 0.172, 0.066],
+              [s * 0.108, 0.205, 0.035],
+              [s * 0.112, 0.235, -0.03],
+              [s * 0.08, 0.21, -0.11],
+            ]),
+            [0.007, 0.02, 0.025, 0.008],
+          ),
+          I,
+          H,
+          { g: 0.5 },
+        );
+      }
+      g.add(
+        tube(
+          p3([
+            [0.03, 0.205, 0.11],
+            [0.052, 0.186, 0.133],
+            [0.05, 0.158, 0.134],
+            [0.036, 0.144, 0.128],
+          ]),
+          [0.009, 0.01, 0.007, 0.001],
+        ),
+        I,
+        0xfcefc6,
+        { g: 0.5 },
+      );
+      for (const s of [-1, 1])
+        g.add(
+          tube(
+            p3([
+              [s * 0.022, 0.163, 0.121],
+              [s * 0.055, 0.172, 0.113],
+              [s * 0.088, 0.162, 0.086],
+            ]),
+            [0.004, 0.0062, 0.002],
+            { seg: 6 },
+          ),
+          I,
+          0xb98f4a,
+        );
+    });
+    this.mesh('gear', this.head, (g) => {
+      const L = [
+          [0.007, 0.152],
+          [0.104, 0.156],
+          [0.1, 0.112],
+          [0.062, 0.095],
+          [0.022, 0.106],
+        ],
+        q = [
+          [0.013, 0.147],
+          [0.097, 0.15],
+          [0.094, 0.115],
+          [0.061, 0.101],
+          [0.026, 0.111],
+        ];
+      both(g, L, 0.119, 0.016, 0x2c2452, 4.6, { g: 0.5 });
+      plate(
+        g,
+        [
+          [-0.012, 0.15],
+          [0.012, 0.15],
+          [0.012, 0.138],
+          [-0.012, 0.138],
+        ],
+        0.121,
+        0.016,
+        0x2c2452,
+        4.6,
+      );
+      both(g, q, 0.1235, 0.012, 0x4cd7e0, 4.6, { e: 0.55 });
+      both(
+        g,
+        [
+          [0.021, 0.1195],
+          [0.096, 0.1225],
+          [0.094, 0.115],
+          [0.061, 0.101],
+          [0.026, 0.111],
+        ],
+        0.1245,
+        0.012,
+        PAL.mag,
+        4.6,
+        { e: 0.55 },
+      );
+      for (const s of [-1, 1]) {
+        const x = s > 0 ? 0.03 : -0.082;
+        plate(
+          g,
+          [
+            [x + 0.012, 0.1475],
+            [x + 0.03, 0.1485],
+            [x + 0.018, 0.1255],
+            [x, 0.1245],
+          ],
+          0.1255,
+          0.012,
+          0xffffff,
+          4.6,
+          { e: 0.8 },
+        );
+        plate(
+          g,
+          [
+            [x + 0.036, 0.1488],
+            [x + 0.041, 0.149],
+            [x + 0.029, 0.126],
+            [x + 0.024, 0.1258],
+          ],
+          0.1255,
+          0.012,
+          0xffffff,
+          4.6,
+          { e: 0.8 },
+        );
+        g.rod(V3(s * 0.1, 0.14, 0.068), V3(s * 0.106, 0.128, -0.02), 0.0045, 0x2c2452, { seg: 6 });
+      }
+    });
+    this.mesh('skin', this.neck, (g) =>
+      g.add(
+        loft(
+          [
+            { y: -0.13, rx: 0.068, rz: 0.062, z: -0.012 },
+            { y: -0.04, rx: 0.056, rz: 0.055 },
+            { y: 0.06, rx: 0.058, rz: 0.058 },
+          ],
+          18,
+        ),
+        I,
+        K2,
+        { g: 0.2 },
+      ),
+    );
+    this.mesh('cloth', this.body, (g) => {
+      const J = 0x4a3fa8;
+      g.add(
+        loft(
+          [
+            { y: -0.62, rx: 0.235, rz: 0.13, sq: 2.8 },
+            { y: -0.36, rx: 0.25, rz: 0.14, sq: 2.9 },
+            { y: -0.21, rx: 0.255, rz: 0.128, sq: 2.8 },
+            { y: -0.145, rx: 0.205, rz: 0.105, sq: 2.4 },
+            { y: -0.1, rx: 0.115, rz: 0.085, z: -0.012 },
+          ],
+          26,
+        ),
+        I,
+        J,
+        { g: 0.45 },
+      );
+      plate(
+        g,
+        [
+          [-0.06, -0.1],
+          [0.06, -0.1],
+          [0.03, -0.42],
+          [-0.03, -0.42],
+        ],
+        0.128,
+        0.03,
+        PAL.white,
+        2.5,
+      );
+      for (const s of [-1, 1]) {
+        g.push(M(s * 0.075, -0.082, 0.066, -0.15, s * -0.62, s * 0.08));
+        g.add(
+          extrude(
+            [
+              [-0.05, -0.06],
+              [0.048, -0.075],
+              [0.035, 0.052],
+              [-0.036, 0.062],
+            ],
+            0.012,
+            { bevel: 0.004 },
+          ),
+          I,
+          PAL.white,
+          { g: 0.4 },
+        );
+        g.box(0, -0.066, 0.009, 0.088, 0.008, 0.004, PAL.mag);
+        g.pop();
+        plate(
+          g,
+          [
+            [s * 0.052, -0.13],
+            [s * 0.105, -0.15],
+            [s * 0.06, -0.42],
+            [s * 0.032, -0.42],
+          ],
+          0.137,
+          0.02,
+          0x6e60da,
+          2.6,
+          { g: 0.5 },
+        );
+        for (let i = 0; i < 2; i++)
+          g.add(
+            extrude(starPts(0.021, 0.009), 0.006),
+            M(s * (0.155 - i * 0.012), -0.235 - i * 0.062, 0.124 + i * 0.004, 0, s * 0.42, s * -0.15),
+            i ? PAL.white : PAL.mag,
+            { e: 0.15 },
+          );
+        g.add(
+          tube(
+            p3([
+              [s * 0.1, -0.115, -0.04],
+              [s * 0.06, -0.055, -0.085],
+              [0, -0.04, -0.1],
+            ]),
+            [0.03, 0.04, 0.04],
+            { flat: 0.35 },
+          ),
+          I,
+          PAL.white,
+        );
+        g.add(
+          loft(
+            [
+              { y: -0.6, rx: 0.066, rz: 0.07, x: s * 0.31 },
+              { y: -0.38, rx: 0.07, rz: 0.076, x: s * 0.292 },
+              { y: -0.24, rx: 0.068, rz: 0.074, x: s * 0.255 },
+              { y: -0.175, rx: 0.04, rz: 0.05, x: s * 0.21 },
+            ],
+            14,
+          ),
+          I,
+          J,
+          { g: 0.45 },
+        );
+        for (let i = 0; i < 6; i++)
+          g.box(s * (0.362 + i * 0.002), -0.3 - i * 0.042, 0.012, 0.008, 0.036, 0.06, PAL.white, { rz: s * 0.25 });
+      }
+    });
   }
   jinx() {
-    const K = 0xB9744C, K2 = 0x8E4F35, H = 0xFF2E88, H2 = 0xD81B70; this.skull(K, .95, .9); this.chin(K, .88); this.nose(K2, .07, .72); this.grin(.028, .036, .004, .014, .101, 7);
-    this.mesh('hair', this.head, g => { for (const s of [-1, 1]) { for (const [dx, dz, r, c] of [[0, 0, 1, H], [.026, -.02, .8, H2], [-.018, .026, .62, 0xFF6AAB]]) g.add(tube(p3([[s * .088, .135, -.03 + dz * .4], [s * (.138 + dx), .125, -.012 + dz], [s * (.168 + dx), .05, .008 + dz], [s * (.158 + dx), -.04, .018 + dz], [s * (.176 + dx * 1.2), -.115, .03 + dz]]), [.014, .04 * r, .044 * r, .032 * r, .003], { seg: 11 }), I, c, { g: .5 }); g.add(tube(p3([[s * .1, .147, -.02], [s * .117, .122, -.01], [s * .11, .1, -.018]]), [.014, .022, .014]), I, PAL.teal, { g: .6 }); }
-      for (const [x, e, l] of [[-.07, -.026, .05], [-.04, -.022, .036], [-.008, -.016, .032], [.026, .014, .042], [.058, .028, .056]]) g.add(tube(p3([[x * .9, .172, .108 - x * x * 3], [x * 1.06 + e * .35, .147, .123 - x * x * 5], [x * 1.14 + e * 1.15, .158 - l * 1.12, .117 - x * x * 5.4]]), [.008, .0155, .0015], { flat: .7 }), I, x < 0 ? 0xFF6AAB : 0xFF8CC0, { g: .55 }); });
-    this.mesh('gear', this.head, g => { const V = 0x33256A; g.add(P.dome(28, 10), M(0, .16, -.006, 0, 0, 0, .252, .29, .268), V, { g: .7 }); g.cyl(0, .162, -.004, .13, .024, PAL.teal, { seg: 28, r2: .138, g: .6 }); g.add(extrude(starPts(.034, .0145), .008, { bevel: .002 }), M(0, .232, .1055, -.62, 0, 0), PAL.white, { e: .2 }); for (const s of [-1, 1]) { g.add(tube(p3([[s * .055, .185, .112], [s * .062, .255, .078], [s * .05, .297, 0]]), [.005, .0065, .005], { seg: 6 }), I, PAL.mag, { g: .5 }); g.sph(s * .127, .164, .012, .0095, PAL.white, { g: .9, sa: 8, sb: 6 }); g.add(tube(p3([[s * .114, .158, .03], [s * .101, .08, .04], [s * .07, .016, .052], [0, -.012, .058]]), [.005, .0065, .0065, .006], { seg: 6, flat: .5 }), I, V, { g: .3 }); g.cbox(s * .095, .058, .045, .012, .018, .012, .003, BRASS, { g: .8 }); } g.sph(-.055, .272, .05, .02, 0xffffff, { sx: 1.5, sy: .5, sa: 10, sb: 8, e: .5 }); both(g, [[.064, .072], [.086, .078], [.075, .05]], .111, .006, PAL.teal, 5.2, { e: .3 }); });
-    this.eye(.046, .104, .025, .0205, 0x1b9d92, 1.5); this.mesh('gear', this.head, g => { for (const s of [-1, 1]) { g.add(tube(p3([[s * .019, .111, .1155], [s * .03, .1225, .1145], [s * .048, .1265, .108], [s * .068, .1185, .0955], [s * .088, .128, .076]]), [.002, .0052, .0068, .0058, .001], { seg: 7 }), I, INK); g.add(tube(p3([[s * .024, .146, .114], [s * .05, .153, .104], [s * .076, .144, .086]]), [.002, .0036, .001], { seg: 5 }), I, H2); } });
-    this.mesh('skin', this.neck, g => g.add(loft([{ y: -.13, rx: .055, rz: .052, z: -.012 }, { y: -.04, rx: .043, rz: .043 }, { y: .06, rx: .046, rz: .046 }], 16), I, K2, { g: .2 }));
-    this.mesh('cloth', this.body, g => { g.add(loft([{ y: -.62, rx: .185, rz: .115, sq: 2.6 }, { y: -.36, rx: .198, rz: .125, sq: 2.6 }, { y: -.21, rx: .202, rz: .113, sq: 2.6 }, { y: -.145, rx: .16, rz: .09, sq: 2.3 }, { y: -.105, rx: .09, rz: .07, z: -.01 }], 24), I, PAL.teal, { g: .4 }); plate(g, [[-.055, -.11], [.055, -.11], [.05, -.45], [-.05, -.45]], .117, .02, PAL.white, 2.5); g.add(extrude(starPts(.034, .014), .008), M(0, -.27, .131), PAL.mag, { e: .2 }); g.add(tube(p3([[-.07, -.115, .02], [0, -.13, .078], [.07, -.115, .02]]), [.014, .017, .014], { flat: .6 }), I, INK, { g: .3 }); g.box(0, -.131, .1, .012, .012, .012, BRASS, { g: .9 }); for (const s of [-1, 1]) { plate(g, [[s * .055, -.12], [s * .078, -.122], [s * .072, -.45], [s * .05, -.45]], .123, .024, PAL.mag, 2.6); g.add(loft([{ y: -.6, rx: .052, rz: .056, x: s * .25 }, { y: -.38, rx: .056, rz: .062, x: s * .236 }, { y: -.235, rx: .056, rz: .062, x: s * .205 }, { y: -.165, rx: .032, rz: .04, x: s * .165 }], 14), I, PAL.teal, { g: .4 }); for (let i = 0; i < 2; i++) g.add(loft([{ y: -.325 - i * .05, rx: .0592, rz: .0652, x: s * (.226 + i * .008) }, { y: -.3 - i * .05, rx: .0592, rz: .0652, x: s * (.222 + i * .008) }], 14), I, i ? PAL.mag : PAL.white); } });
+    const K = 0xb9744c,
+      K2 = 0x8e4f35,
+      H = 0xff2e88,
+      H2 = 0xd81b70;
+    this.skull(K, 0.95, 0.9);
+    this.chin(K, 0.88);
+    this.nose(K2, 0.07, 0.72);
+    this.grin(0.028, 0.036, 0.004, 0.014, 0.101, 7);
+    this.mesh('hair', this.head, (g) => {
+      for (const s of [-1, 1]) {
+        for (const [dx, dz, r, c] of [
+          [0, 0, 1, H],
+          [0.026, -0.02, 0.8, H2],
+          [-0.018, 0.026, 0.62, 0xff6aab],
+        ])
+          g.add(
+            tube(
+              p3([
+                [s * 0.088, 0.135, -0.03 + dz * 0.4],
+                [s * (0.138 + dx), 0.125, -0.012 + dz],
+                [s * (0.168 + dx), 0.05, 0.008 + dz],
+                [s * (0.158 + dx), -0.04, 0.018 + dz],
+                [s * (0.176 + dx * 1.2), -0.115, 0.03 + dz],
+              ]),
+              [0.014, 0.04 * r, 0.044 * r, 0.032 * r, 0.003],
+              { seg: 11 },
+            ),
+            I,
+            c,
+            { g: 0.5 },
+          );
+        g.add(
+          tube(
+            p3([
+              [s * 0.1, 0.147, -0.02],
+              [s * 0.117, 0.122, -0.01],
+              [s * 0.11, 0.1, -0.018],
+            ]),
+            [0.014, 0.022, 0.014],
+          ),
+          I,
+          PAL.teal,
+          { g: 0.6 },
+        );
+      }
+      for (const [x, e, l] of [
+        [-0.07, -0.026, 0.05],
+        [-0.04, -0.022, 0.036],
+        [-0.008, -0.016, 0.032],
+        [0.026, 0.014, 0.042],
+        [0.058, 0.028, 0.056],
+      ])
+        g.add(
+          tube(
+            p3([
+              [x * 0.9, 0.172, 0.108 - x * x * 3],
+              [x * 1.06 + e * 0.35, 0.147, 0.123 - x * x * 5],
+              [x * 1.14 + e * 1.15, 0.158 - l * 1.12, 0.117 - x * x * 5.4],
+            ]),
+            [0.008, 0.0155, 0.0015],
+            { flat: 0.7 },
+          ),
+          I,
+          x < 0 ? 0xff6aab : 0xff8cc0,
+          { g: 0.55 },
+        );
+    });
+    this.mesh('gear', this.head, (g) => {
+      const V = 0x33256a;
+      g.add(P.dome(28, 10), M(0, 0.16, -0.006, 0, 0, 0, 0.252, 0.29, 0.268), V, { g: 0.7 });
+      g.cyl(0, 0.162, -0.004, 0.13, 0.024, PAL.teal, { seg: 28, r2: 0.138, g: 0.6 });
+      g.add(extrude(starPts(0.034, 0.0145), 0.008, { bevel: 0.002 }), M(0, 0.232, 0.1055, -0.62, 0, 0), PAL.white, {
+        e: 0.2,
+      });
+      for (const s of [-1, 1]) {
+        g.add(
+          tube(
+            p3([
+              [s * 0.055, 0.185, 0.112],
+              [s * 0.062, 0.255, 0.078],
+              [s * 0.05, 0.297, 0],
+            ]),
+            [0.005, 0.0065, 0.005],
+            { seg: 6 },
+          ),
+          I,
+          PAL.mag,
+          { g: 0.5 },
+        );
+        g.sph(s * 0.127, 0.164, 0.012, 0.0095, PAL.white, { g: 0.9, sa: 8, sb: 6 });
+        g.add(
+          tube(
+            p3([
+              [s * 0.114, 0.158, 0.03],
+              [s * 0.101, 0.08, 0.04],
+              [s * 0.07, 0.016, 0.052],
+              [0, -0.012, 0.058],
+            ]),
+            [0.005, 0.0065, 0.0065, 0.006],
+            { seg: 6, flat: 0.5 },
+          ),
+          I,
+          V,
+          { g: 0.3 },
+        );
+        g.cbox(s * 0.095, 0.058, 0.045, 0.012, 0.018, 0.012, 0.003, BRASS, { g: 0.8 });
+      }
+      g.sph(-0.055, 0.272, 0.05, 0.02, 0xffffff, { sx: 1.5, sy: 0.5, sa: 10, sb: 8, e: 0.5 });
+      both(
+        g,
+        [
+          [0.064, 0.072],
+          [0.086, 0.078],
+          [0.075, 0.05],
+        ],
+        0.111,
+        0.006,
+        PAL.teal,
+        5.2,
+        { e: 0.3 },
+      );
+    });
+    this.eye(0.046, 0.104, 0.025, 0.0205, 0x1b9d92, 1.5);
+    this.mesh('gear', this.head, (g) => {
+      for (const s of [-1, 1]) {
+        g.add(
+          tube(
+            p3([
+              [s * 0.019, 0.111, 0.1155],
+              [s * 0.03, 0.1225, 0.1145],
+              [s * 0.048, 0.1265, 0.108],
+              [s * 0.068, 0.1185, 0.0955],
+              [s * 0.088, 0.128, 0.076],
+            ]),
+            [0.002, 0.0052, 0.0068, 0.0058, 0.001],
+            { seg: 7 },
+          ),
+          I,
+          INK,
+        );
+        g.add(
+          tube(
+            p3([
+              [s * 0.024, 0.146, 0.114],
+              [s * 0.05, 0.153, 0.104],
+              [s * 0.076, 0.144, 0.086],
+            ]),
+            [0.002, 0.0036, 0.001],
+            { seg: 5 },
+          ),
+          I,
+          H2,
+        );
+      }
+    });
+    this.mesh('skin', this.neck, (g) =>
+      g.add(
+        loft(
+          [
+            { y: -0.13, rx: 0.055, rz: 0.052, z: -0.012 },
+            { y: -0.04, rx: 0.043, rz: 0.043 },
+            { y: 0.06, rx: 0.046, rz: 0.046 },
+          ],
+          16,
+        ),
+        I,
+        K2,
+        { g: 0.2 },
+      ),
+    );
+    this.mesh('cloth', this.body, (g) => {
+      g.add(
+        loft(
+          [
+            { y: -0.62, rx: 0.185, rz: 0.115, sq: 2.6 },
+            { y: -0.36, rx: 0.198, rz: 0.125, sq: 2.6 },
+            { y: -0.21, rx: 0.202, rz: 0.113, sq: 2.6 },
+            { y: -0.145, rx: 0.16, rz: 0.09, sq: 2.3 },
+            { y: -0.105, rx: 0.09, rz: 0.07, z: -0.01 },
+          ],
+          24,
+        ),
+        I,
+        PAL.teal,
+        { g: 0.4 },
+      );
+      plate(
+        g,
+        [
+          [-0.055, -0.11],
+          [0.055, -0.11],
+          [0.05, -0.45],
+          [-0.05, -0.45],
+        ],
+        0.117,
+        0.02,
+        PAL.white,
+        2.5,
+      );
+      g.add(extrude(starPts(0.034, 0.014), 0.008), M(0, -0.27, 0.131), PAL.mag, { e: 0.2 });
+      g.add(
+        tube(
+          p3([
+            [-0.07, -0.115, 0.02],
+            [0, -0.13, 0.078],
+            [0.07, -0.115, 0.02],
+          ]),
+          [0.014, 0.017, 0.014],
+          { flat: 0.6 },
+        ),
+        I,
+        INK,
+        { g: 0.3 },
+      );
+      g.box(0, -0.131, 0.1, 0.012, 0.012, 0.012, BRASS, { g: 0.9 });
+      for (const s of [-1, 1]) {
+        plate(
+          g,
+          [
+            [s * 0.055, -0.12],
+            [s * 0.078, -0.122],
+            [s * 0.072, -0.45],
+            [s * 0.05, -0.45],
+          ],
+          0.123,
+          0.024,
+          PAL.mag,
+          2.6,
+        );
+        g.add(
+          loft(
+            [
+              { y: -0.6, rx: 0.052, rz: 0.056, x: s * 0.25 },
+              { y: -0.38, rx: 0.056, rz: 0.062, x: s * 0.236 },
+              { y: -0.235, rx: 0.056, rz: 0.062, x: s * 0.205 },
+              { y: -0.165, rx: 0.032, rz: 0.04, x: s * 0.165 },
+            ],
+            14,
+          ),
+          I,
+          PAL.teal,
+          { g: 0.4 },
+        );
+        for (let i = 0; i < 2; i++)
+          g.add(
+            loft(
+              [
+                { y: -0.325 - i * 0.05, rx: 0.0592, rz: 0.0652, x: s * (0.226 + i * 0.008) },
+                { y: -0.3 - i * 0.05, rx: 0.0592, rz: 0.0652, x: s * (0.222 + i * 0.008) },
+              ],
+              14,
+            ),
+            I,
+            i ? PAL.mag : PAL.white,
+          );
+      }
+    });
   }
   brick() {
-    const K = 0x8E5A3E, K2 = 0x6A3D2C, O = 0xE8662E; this.skull(O, 1.08, 1.16); this.chin(K, 1.22, .008); this.grin(.03, .036, .002, .015, .1065, 5);
-    this.mesh('skin', this.head, g => { g.cbox(0, .098, .117, .036, .042, .04, .012, K2, { g: .35, tx: .6 }); g.cbox(0, .083, .128, .048, .026, .032, .011, K2, { g: .4 }); });
-    this.mesh('cloth', this.head, g => { for (let i = 0; i < 9; i++) { const a = i / 8 * 2.1; const y = .15 + Math.sin(a) * .131, z = Math.cos(a) * .109 + .002; g.cbox(0, y, z, .03 + Math.sin(i / 8 * 3.14) * .016, .034, .012, .003, PAL.white, { rx: -a, g: .3 }); } for (const s of [-1, 1]) { plate(g, [[s * .054, .082], [s * .108, .096], [s * .1, .05], [s * .074, .036]], .12, .014, 0x4b34a0, 5, { g: .4 }); plate(g, [[s * .062, .19], [s * .104, .2], [s * .1, .165], [s * .07, .162]], .118, .012, 0x4b34a0, 5, { g: .4 }); g.sph(s * .11, .105, -.01, .022, O, { sx: .5, sy: 1.3 }); } both(g, [[.012, .124], [.09, .147], [.093, .102], [.05, .088], [.018, .098]], .1235, .01, INK, 5); both(g, [[.014, .134], [.088, .163], [.092, .15], [.018, .121]], .13, .014, PAL.white, 5, { g: .3 }); });
-    this.eye(.05, .116, .0225, .0125, 0x7a4a2a, .9, .0165);
-    this.mesh('hair', this.jaw, g => { for (const s of [-1, 1]) { g.add(tube(p3([[s * .002, .0665, .122], [s * .034, .064, .122], [s * .064, .044, .106], [s * .076, .006, .092], [s * .07, -.018, .09]]), [.012, .0165, .0165, .013, .002]), I, 0xD9D4E4, { g: .35 }); g.add(tube(p3([[s * .012, .074, .12], [s * .044, .073, .114], [s * .078, .05, .092], [s * .09, .02, .078]]), [.007, .012, .012, .002]), I, 0xF1EDF8, { g: .35 }); } });
-    this.mesh('skin', this.neck, g => { g.add(loft([{ y: -.13, rx: .115, rz: .095, z: -.02 }, { y: -.05, rx: .092, rz: .082 }, { y: .05, rx: .085, rz: .078 }], 18), I, K2, { g: .2 }); });
-    this.mesh('skin', this.body, g => { g.add(loft([{ y: -.62, rx: .28, rz: .17, sq: 2.7 }, { y: -.36, rx: .315, rz: .19, sq: 2.8 }, { y: -.22, rx: .31, rz: .168, sq: 2.6 }, { y: -.13, rx: .235, rz: .135, sq: 2.2 }, { y: -.07, rx: .12, rz: .1, z: -.015 }], 26), I, K, { g: .3 }); for (const s of [-1, 1]) { g.sph(s * .125, -.29, .118, .125, K, { sy: .72, sz: .62, sa: 18, sb: 12, g: .3 }); g.sph(s * .315, -.23, 0, .115, K, { sy: 1.02, sz: 1, sa: 18, sb: 12, g: .35 }); g.add(loft([{ y: -.62, rx: .085, rz: .09, x: s * .39 }, { y: -.4, rx: .098, rz: .104, x: s * .375 }, { y: -.24, rx: .08, rz: .09, x: s * .335 }], 14), I, K, { g: .3 }); } });
-    this.mesh('cloth', this.body, g => { for (const s of [-1, 1]) { g.add(tube(p3([[s * .15, -.16, -.15], [s * .152, -.112, -.02], [s * .15, -.135, .09], [s * .14, -.215, .162], [s * .13, -.32, .206], [s * .115, -.5, .19]]), [.03, .033, .034, .036, .04, .04], { flat: .3, seg: 10 }), I, 0x4b34a0, { g: .4 }); g.cyl(s * .137, -.262, .2, .017, .012, BRASS, { rx: HP + .3, seg: 12, g: .9 }); } g.add(tube(p3([[-.11, -.095, .02], [-.07, -.16, .13], [0, -.195, .165], [.07, -.16, .13], [.11, -.095, .02]]), [.007, .008, .009, .008, .007], { seg: 6 }), I, BRASS, { g: .92 }); g.add(extrude(starPts(.036, .016), .01, { bevel: .002 }), M(0, -.236, .19, .1), BRASS, { g: .92 }); });
+    const K = 0x8e5a3e,
+      K2 = 0x6a3d2c,
+      O = 0xe8662e;
+    this.skull(O, 1.08, 1.16);
+    this.chin(K, 1.22, 0.008);
+    this.grin(0.03, 0.036, 0.002, 0.015, 0.1065, 5);
+    this.mesh('skin', this.head, (g) => {
+      g.cbox(0, 0.098, 0.117, 0.036, 0.042, 0.04, 0.012, K2, { g: 0.35, tx: 0.6 });
+      g.cbox(0, 0.083, 0.128, 0.048, 0.026, 0.032, 0.011, K2, { g: 0.4 });
+    });
+    this.mesh('cloth', this.head, (g) => {
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 8) * 2.1;
+        const y = 0.15 + Math.sin(a) * 0.131,
+          z = Math.cos(a) * 0.109 + 0.002;
+        g.cbox(0, y, z, 0.03 + Math.sin((i / 8) * 3.14) * 0.016, 0.034, 0.012, 0.003, PAL.white, { rx: -a, g: 0.3 });
+      }
+      for (const s of [-1, 1]) {
+        plate(
+          g,
+          [
+            [s * 0.054, 0.082],
+            [s * 0.108, 0.096],
+            [s * 0.1, 0.05],
+            [s * 0.074, 0.036],
+          ],
+          0.12,
+          0.014,
+          0x4b34a0,
+          5,
+          { g: 0.4 },
+        );
+        plate(
+          g,
+          [
+            [s * 0.062, 0.19],
+            [s * 0.104, 0.2],
+            [s * 0.1, 0.165],
+            [s * 0.07, 0.162],
+          ],
+          0.118,
+          0.012,
+          0x4b34a0,
+          5,
+          { g: 0.4 },
+        );
+        g.sph(s * 0.11, 0.105, -0.01, 0.022, O, { sx: 0.5, sy: 1.3 });
+      }
+      both(
+        g,
+        [
+          [0.012, 0.124],
+          [0.09, 0.147],
+          [0.093, 0.102],
+          [0.05, 0.088],
+          [0.018, 0.098],
+        ],
+        0.1235,
+        0.01,
+        INK,
+        5,
+      );
+      both(
+        g,
+        [
+          [0.014, 0.134],
+          [0.088, 0.163],
+          [0.092, 0.15],
+          [0.018, 0.121],
+        ],
+        0.13,
+        0.014,
+        PAL.white,
+        5,
+        { g: 0.3 },
+      );
+    });
+    this.eye(0.05, 0.116, 0.0225, 0.0125, 0x7a4a2a, 0.9, 0.0165);
+    this.mesh('hair', this.jaw, (g) => {
+      for (const s of [-1, 1]) {
+        g.add(
+          tube(
+            p3([
+              [s * 0.002, 0.0665, 0.122],
+              [s * 0.034, 0.064, 0.122],
+              [s * 0.064, 0.044, 0.106],
+              [s * 0.076, 0.006, 0.092],
+              [s * 0.07, -0.018, 0.09],
+            ]),
+            [0.012, 0.0165, 0.0165, 0.013, 0.002],
+          ),
+          I,
+          0xd9d4e4,
+          { g: 0.35 },
+        );
+        g.add(
+          tube(
+            p3([
+              [s * 0.012, 0.074, 0.12],
+              [s * 0.044, 0.073, 0.114],
+              [s * 0.078, 0.05, 0.092],
+              [s * 0.09, 0.02, 0.078],
+            ]),
+            [0.007, 0.012, 0.012, 0.002],
+          ),
+          I,
+          0xf1edf8,
+          { g: 0.35 },
+        );
+      }
+    });
+    this.mesh('skin', this.neck, (g) => {
+      g.add(
+        loft(
+          [
+            { y: -0.13, rx: 0.115, rz: 0.095, z: -0.02 },
+            { y: -0.05, rx: 0.092, rz: 0.082 },
+            { y: 0.05, rx: 0.085, rz: 0.078 },
+          ],
+          18,
+        ),
+        I,
+        K2,
+        { g: 0.2 },
+      );
+    });
+    this.mesh('skin', this.body, (g) => {
+      g.add(
+        loft(
+          [
+            { y: -0.62, rx: 0.28, rz: 0.17, sq: 2.7 },
+            { y: -0.36, rx: 0.315, rz: 0.19, sq: 2.8 },
+            { y: -0.22, rx: 0.31, rz: 0.168, sq: 2.6 },
+            { y: -0.13, rx: 0.235, rz: 0.135, sq: 2.2 },
+            { y: -0.07, rx: 0.12, rz: 0.1, z: -0.015 },
+          ],
+          26,
+        ),
+        I,
+        K,
+        { g: 0.3 },
+      );
+      for (const s of [-1, 1]) {
+        g.sph(s * 0.125, -0.29, 0.118, 0.125, K, { sy: 0.72, sz: 0.62, sa: 18, sb: 12, g: 0.3 });
+        g.sph(s * 0.315, -0.23, 0, 0.115, K, { sy: 1.02, sz: 1, sa: 18, sb: 12, g: 0.35 });
+        g.add(
+          loft(
+            [
+              { y: -0.62, rx: 0.085, rz: 0.09, x: s * 0.39 },
+              { y: -0.4, rx: 0.098, rz: 0.104, x: s * 0.375 },
+              { y: -0.24, rx: 0.08, rz: 0.09, x: s * 0.335 },
+            ],
+            14,
+          ),
+          I,
+          K,
+          { g: 0.3 },
+        );
+      }
+    });
+    this.mesh('cloth', this.body, (g) => {
+      for (const s of [-1, 1]) {
+        g.add(
+          tube(
+            p3([
+              [s * 0.15, -0.16, -0.15],
+              [s * 0.152, -0.112, -0.02],
+              [s * 0.15, -0.135, 0.09],
+              [s * 0.14, -0.215, 0.162],
+              [s * 0.13, -0.32, 0.206],
+              [s * 0.115, -0.5, 0.19],
+            ]),
+            [0.03, 0.033, 0.034, 0.036, 0.04, 0.04],
+            { flat: 0.3, seg: 10 },
+          ),
+          I,
+          0x4b34a0,
+          { g: 0.4 },
+        );
+        g.cyl(s * 0.137, -0.262, 0.2, 0.017, 0.012, BRASS, { rx: HP + 0.3, seg: 12, g: 0.9 });
+      }
+      g.add(
+        tube(
+          p3([
+            [-0.11, -0.095, 0.02],
+            [-0.07, -0.16, 0.13],
+            [0, -0.195, 0.165],
+            [0.07, -0.16, 0.13],
+            [0.11, -0.095, 0.02],
+          ]),
+          [0.007, 0.008, 0.009, 0.008, 0.007],
+          { seg: 6 },
+        ),
+        I,
+        BRASS,
+        { g: 0.92 },
+      );
+      g.add(extrude(starPts(0.036, 0.016), 0.01, { bevel: 0.002 }), M(0, -0.236, 0.19, 0.1), BRASS, { g: 0.92 });
+    });
   }
-  eye(x, y, a, b, iris, lid, dz = 0) { const E = this.eyes; E.position.y = y; this.pup = []; for (const s of [-1, 1]) { const o = new THREE.Group(); o.position.set(s * x, 0, .1085 + dz - x * x * 5); o.rotation.y = s * x * 9 * .8; E.add(o); this.mesh('gear', o, g => { g.cyl(0, 0, -.002, a + .003, .006, INK, { rx: HP, r2: b + .003, seg: 22 }); g.cyl(0, 0, 0, a, .006, 0xffffff, { rx: HP, r2: b, seg: 22, e: .45 }); }); const q = new THREE.Group(); q.position.z = .0045; o.add(q); this.mesh('gear', q, g => { const r = Math.min(a * .56, b * .8); g.cyl(0, 0, 0, r * lid ** .3, .003, iris, { rx: HP, r2: r * 1.12, seg: 18, e: .5 }); g.cyl(0, 0, .001, r * .56, .003, INK, { rx: HP, r2: r * .66, seg: 14 }); g.cyl(-r * .34, r * .42, .002, r * .27, .003, 0xffffff, { rx: HP, seg: 10, e: 1 }); }); this.pup.push(q); } }
+  eye(x, y, a, b, iris, lid, dz = 0) {
+    const E = this.eyes;
+    E.position.y = y;
+    this.pup = [];
+    for (const s of [-1, 1]) {
+      const o = new THREE.Group();
+      o.position.set(s * x, 0, 0.1085 + dz - x * x * 5);
+      o.rotation.y = s * x * 9 * 0.8;
+      E.add(o);
+      this.mesh('gear', o, (g) => {
+        g.cyl(0, 0, -0.002, a + 0.003, 0.006, INK, { rx: HP, r2: b + 0.003, seg: 22 });
+        g.cyl(0, 0, 0, a, 0.006, 0xffffff, { rx: HP, r2: b, seg: 22, e: 0.45 });
+      });
+      const q = new THREE.Group();
+      q.position.z = 0.0045;
+      o.add(q);
+      this.mesh('gear', q, (g) => {
+        const r = Math.min(a * 0.56, b * 0.8);
+        g.cyl(0, 0, 0, r * lid ** 0.3, 0.003, iris, { rx: HP, r2: r * 1.12, seg: 18, e: 0.5 });
+        g.cyl(0, 0, 0.001, r * 0.56, 0.003, INK, { rx: HP, r2: r * 0.66, seg: 14 });
+        g.cyl(-r * 0.34, r * 0.42, 0.002, r * 0.27, 0.003, 0xffffff, { rx: HP, seg: 10, e: 1 });
+      });
+      this.pup.push(q);
+    }
+  }
   // cable from the phone to the heart, plus idle acting: chewing, blinking, checking the phone
-  wire() { this.cab?.geometry.dispose(); this.cab?.parent?.remove(this.cab); const A = this.arm.position, s = this.arm.scale.x; const g = new GB(); const a = V3(A.x + .01, A.y - .09 * s, A.z + .004), b = this.who === 'brick' ? V3(-.06, -.36, .222) : V3(-.075, -.33, this.who === 'rico' ? .146 : .13); g.add(tube([a, V3(a.x + .01, a.y - .06, a.z + .012), V3(lerp(a.x, b.x, .45), Math.min(a.y, b.y) - .13, Math.max(a.z, b.z) + .05), V3(b.x - .03, b.y - .02, b.z + .06), b], [.0058, .0058, .0058, .0058, .0058], { seg: 7, n: 26 }), I, INK, { p: 15, g: .4 }); g.cyl(b.x, b.y, b.z, .03, .016, INK, { rx: HP, seg: 16, g: .5 }); g.add(P.torus(.16, 6, 18), M(b.x, b.y, b.z + .008, 0, 0, 0, .048), PAL.mag, { e: 1 }); this.cab = new THREE.Mesh(g.build(), this.m.gear); this.root.add(this.cab); }
+  wire() {
+    this.cab?.geometry.dispose();
+    this.cab?.parent?.remove(this.cab);
+    const A = this.arm.position,
+      s = this.arm.scale.x;
+    const g = new GB();
+    const a = V3(A.x + 0.01, A.y - 0.09 * s, A.z + 0.004),
+      b = this.who === 'brick' ? V3(-0.06, -0.36, 0.222) : V3(-0.075, -0.33, this.who === 'rico' ? 0.146 : 0.13);
+    g.add(
+      tube(
+        [
+          a,
+          V3(a.x + 0.01, a.y - 0.06, a.z + 0.012),
+          V3(lerp(a.x, b.x, 0.45), Math.min(a.y, b.y) - 0.13, Math.max(a.z, b.z) + 0.05),
+          V3(b.x - 0.03, b.y - 0.02, b.z + 0.06),
+          b,
+        ],
+        [0.0058, 0.0058, 0.0058, 0.0058, 0.0058],
+        { seg: 7, n: 26 },
+      ),
+      I,
+      INK,
+      { p: 15, g: 0.4 },
+    );
+    g.cyl(b.x, b.y, b.z, 0.03, 0.016, INK, { rx: HP, seg: 16, g: 0.5 });
+    g.add(P.torus(0.16, 6, 18), M(b.x, b.y, b.z + 0.008, 0, 0, 0, 0.048), PAL.mag, { e: 1 });
+    this.cab = new THREE.Mesh(g.build(), this.m.gear);
+    this.root.add(this.cab);
+  }
   update(dt, look, mood = 1) {
-    const t = this.t += dt, w = this.who; const u = (t % 7.5) / 7.5; const chk = smooth(.52, .57, u) * (1 - smooth(.74, .79, u)); this.chk = chk; const H = this.neck.rotation, k = 1 - Math.exp(-9 * dt); const rx = lerp(Math.sin(t * .9) * .018 + (look?.x || 0), .16, chk), ry = lerp((look?.y || 0) + Math.sin(t * .53) * .05, -.42, chk), rz = Math.sin(t * .67) * .025 + (w === 'jinx' ? .07 : w === 'rico' ? -.045 : 0); H.x += (rx - H.x) * k; H.y += (ry - H.y) * k; H.z += (rz - H.z) * k; const br = Math.sin(t * 1.7); this.body.scale.set(1 + br * .005, 1, 1 + br * .012); this.neck.position.y = -.02 + br * .0018;
-    const c = Math.max(0, Math.sin(t * 6.6)) * (1 - chk * .5); this.jaw.position.set(Math.sin(t * 3.3) * .0022, -c * (w === 'brick' ? .0022 : .0045), 0); if (this.mouth) this.mouth.scale.y = 1 - c * .16; const S = this.gum.scale; if (w === 'jinx') { const q = (t % 4.6) / 4.6; const r = q < .1 ? .001 : q < .55 ? smooth(.1, .5, q) * .066 : q < .58 ? .066 * (1 - (q - .55) / .03) : .001; S.setScalar(Math.max(r, .0005)); this.gum.position.set(.008, .034, .105 + r * .5); if (q > .55 && !this.pop) { this.pop = true; this.onPop?.(); } if (q < .1) this.pop = false; } else if (w === 'rico') { const q = (t % 6.4) / 6.4, r = q < .12 ? smooth(0, .11, q) * .036 : .0005; S.setScalar(Math.max(r, .0005)); this.gum.position.set(.012, .043, .108 + r * .5); }
-    if (this.pup) { const bl = (t * .31) % 1 > .965 || (t * .31 + .07) % 1 > .985 ? .08 : 1; this.eyes.scale.y = damp(this.eyes.scale.y, bl, 40, dt); for (const q of this.pup) { q.position.x = damp(q.position.x, lerp((look?.y || 0) * .02, -.006, chk), 14, dt); q.position.y = damp(q.position.y, -chk * .004, 14, dt); } }
-    this.arm.rotation.set(-.06 + Math.sin(t * 1.1) * .012, (this.armY ?? .16) + Math.sin(t * .8) * .02, -.05 + Math.sin(t * .93) * .014); const f = this.hand.f; for (let i = 0; i < 4; i++) f[i][2].rotation.x = POSES.phone.f[i][2] + Math.sin(t * 1.6 + i) * .035;
+    const t = (this.t += dt),
+      w = this.who;
+    const u = (t % 7.5) / 7.5;
+    const chk = smooth(0.52, 0.57, u) * (1 - smooth(0.74, 0.79, u));
+    this.chk = chk;
+    const H = this.neck.rotation,
+      k = 1 - Math.exp(-9 * dt);
+    const rx = lerp(Math.sin(t * 0.9) * 0.018 + (look?.x || 0), 0.16, chk),
+      ry = lerp((look?.y || 0) + Math.sin(t * 0.53) * 0.05, -0.42, chk),
+      rz = Math.sin(t * 0.67) * 0.025 + (w === 'jinx' ? 0.07 : w === 'rico' ? -0.045 : 0);
+    H.x += (rx - H.x) * k;
+    H.y += (ry - H.y) * k;
+    H.z += (rz - H.z) * k;
+    const br = Math.sin(t * 1.7);
+    this.body.scale.set(1 + br * 0.005, 1, 1 + br * 0.012);
+    this.neck.position.y = -0.02 + br * 0.0018;
+    const c = Math.max(0, Math.sin(t * 6.6)) * (1 - chk * 0.5);
+    this.jaw.position.set(Math.sin(t * 3.3) * 0.0022, -c * (w === 'brick' ? 0.0022 : 0.0045), 0);
+    if (this.mouth) this.mouth.scale.y = 1 - c * 0.16;
+    const S = this.gum.scale;
+    if (w === 'jinx') {
+      const q = (t % 4.6) / 4.6;
+      const r =
+        q < 0.1 ? 0.001 : q < 0.55 ? smooth(0.1, 0.5, q) * 0.066 : q < 0.58 ? 0.066 * (1 - (q - 0.55) / 0.03) : 0.001;
+      S.setScalar(Math.max(r, 0.0005));
+      this.gum.position.set(0.008, 0.034, 0.105 + r * 0.5);
+      if (q > 0.55 && !this.pop) {
+        this.pop = true;
+        this.onPop?.();
+      }
+      if (q < 0.1) this.pop = false;
+    } else if (w === 'rico') {
+      const q = (t % 6.4) / 6.4,
+        r = q < 0.12 ? smooth(0, 0.11, q) * 0.036 : 0.0005;
+      S.setScalar(Math.max(r, 0.0005));
+      this.gum.position.set(0.012, 0.043, 0.108 + r * 0.5);
+    }
+    if (this.pup) {
+      const bl = (t * 0.31) % 1 > 0.965 || (t * 0.31 + 0.07) % 1 > 0.985 ? 0.08 : 1;
+      this.eyes.scale.y = damp(this.eyes.scale.y, bl, 40, dt);
+      for (const q of this.pup) {
+        q.position.x = damp(q.position.x, lerp((look?.y || 0) * 0.02, -0.006, chk), 14, dt);
+        q.position.y = damp(q.position.y, -chk * 0.004, 14, dt);
+      }
+    }
+    this.arm.rotation.set(
+      -0.06 + Math.sin(t * 1.1) * 0.012,
+      (this.armY ?? 0.16) + Math.sin(t * 0.8) * 0.02,
+      -0.05 + Math.sin(t * 0.93) * 0.014,
+    );
+    const f = this.hand.f;
+    for (let i = 0; i < 4; i++) f[i][2].rotation.x = POSES.phone.f[i][2] + Math.sin(t * 1.6 + i) * 0.035;
   }
 }

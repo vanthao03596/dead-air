@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DEAD AIR — Ten Seconds Live</title>
+<meta name="description" content="A first-person arcade shooter where the clock is your health bar.">
+<meta name="theme-color" content="#14101F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314101F'/%3E%3Cpath d='M9 4h14l-3 24H6z' fill='%23FF2E88'/%3E%3Cpath d='M11 8h9l-1 9h-9z' fill='%23F3F0E6'/%3E%3C/svg%3E">
+<!--LICENSES-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="DEAD AIR game view"></canvas>
+<div id="hud" class="hide" aria-hidden="true">
+  <div id="takes" class="pn"><small>TAKES</small><div id="takeN"></div></div>
+  <div id="obj" class="pn"><b id="objA">FLOOR 1/6</b><span id="objB">KEEP MOVING</span><i id="pips"></i></div>
+  <div id="bossbar"><b id="bossN"></b><i><u id="bossF"></u></i></div>
+  <div id="score" class="pn"><small>SCORE</small><b id="scN">0</b><div id="combo"><em id="cbN">×1</em><i><u id="cbF"></u></i></div></div>
+  <div id="guide"><svg viewBox="0 0 40 40"><path d="M20 3 37 24H26V37H14V24H3z"/></svg><span id="guideT"></span></div>
+  <div id="ret"><i></i><i></i><i></i><i></i><s></s><div id="hm"><b></b><b></b><b></b><b></b></div><div id="lowT"></div></div>
+  <div id="threats"></div>
+  <div id="toast"></div>
+  <div id="fbar"><b>FOCUS</b><i><u></u></i></div>
+  <div id="ammo"><div id="sps"></div><div id="amm" class="pn"><b id="amN">6</b><small id="amM">/6</small><span id="amG"></span></div></div>
+</div>
+<div id="touchpad"><div id="stick"><div id="knob"></div></div></div>
+<div id="tbtns">
+  <button data-a="fire" class="tf">FIRE</button><button data-a="kick" class="tk">KICK</button><button data-a="jump" class="tj">JUMP</button><button data-a="dash" class="td">DASH</button><button data-a="slide" class="ts">SLIDE</button><button data-a="special" class="tx">SPECIAL</button><button data-a="swap" class="tw">SWAP</button><button data-a="reload" class="tr">LOAD</button><button data-a="focus" class="tq">FOCUS</button><button data-a="pause" class="tp">II</button>
+</div>
+<div id="screens"></div>
+<div id="card" class="hide"></div>
+<div id="flash"></div>
+<noscript><p style="color:#F3F0E6;padding:2em">DEAD AIR needs JavaScript and WebGL 2.</p></noscript>
+<script>/*JS*/</script>
+</body>
+</html>

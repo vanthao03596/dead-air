@@ -1,0 +1,5 @@
+// touch layout stills: node tests/touchshot.mjs <w> <h> <name>
+import { open, shots } from './lib.mjs'; const [w, h, name] = process.argv.slice(2); const { b, p, errs } = await open({ w: +w, h: +h, ctxOpt: { hasTouch: true, isMobile: true } });
+await p.waitForTimeout(800); await p.touchscreen.tap(w / 2, 5); await p.evaluate(() => { const G = window.__DEADAIR.G; G.save.seen = 1; G.seed = 3; }); await p.screenshot({ path: `${shots}/${name}0.png` });
+await p.evaluate(() => { const T = window.__DEADAIR, G = T.G; G.ui.unmount(); G.game.start('pilot'); }); await p.waitForTimeout(2500); for (const a of process.argv[5]?.split(',') || []) { await p.tap(`#tbtns [data-a=${a}]`); await p.waitForTimeout(250); } await p.waitForTimeout(400); await p.screenshot({ path: `${shots}/${name}1.png` });
+console.log(name, await p.evaluate(() => JSON.stringify([...document.querySelectorAll('#ammo,#obj,#tbtns button,#stick,#hud>*')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [e.id || e.className || e.textContent, r.x | 0, r.y | 0, r.width | 0, r.height | 0]; }))), errs.length); await b.close();

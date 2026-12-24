@@ -37,7 +37,7 @@ npm run format  # Prettier over src/, run it before committing
 
 ```sh
 npx playwright install chromium   # once
-npm test          # builds, then runs every check in about two minutes
+npm test          # builds, then runs every check, two to four minutes
 npm run lint
 ```
 

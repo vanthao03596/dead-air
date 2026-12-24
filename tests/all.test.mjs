@@ -1,4 +1,4 @@
-// npm test: runs the pass/fail checks against index.html, a few at a time. The other scripts in tests/ are for looking at the game.
+// npm test: runs the pass/fail checks against index.html, two at a time. The other scripts in tests/ are for looking at the game.
 import { describe, test } from 'node:test';
 import { execFile } from 'node:child_process';
 import { dirname } from 'node:path';
@@ -29,6 +29,6 @@ const run = (args) =>
     );
   });
 
-describe('DEAD AIR', { concurrency: 3 }, () => {
+describe('DEAD AIR', { concurrency: 2 }, () => {
   for (const [name, args] of Object.entries(CHECKS)) test(name, () => run(args));
 });

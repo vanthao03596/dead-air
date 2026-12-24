@@ -957,6 +957,11 @@ export class Audio_ {
   }
   // pre-render in idle slices so the first shot never stalls
   prepare() {
+    // a browser without Web Audio plays silent
+    if (!window.AudioBuffer || !(window.AudioContext || window.webkitAudioContext)) {
+      this.dead = true;
+      return;
+    }
     const jobs = [];
     for (const k of ['revolver', 'smg', 'shotgun']) {
       this.guns[k] = [];

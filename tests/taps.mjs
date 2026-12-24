@@ -1,6 +1,6 @@
 // genuine taps on the scene must never drop the game back to mouse mode
-import { open } from './lib.mjs'; const { b, p, errs } = await open({ w: 780, h: 380, ctxOpt: { hasTouch: true, isMobile: true } }); const st = () => p.evaluate(() => { const G = window.__DEADAIR.G; return { dev: G.input.device, cls: document.body.className, state: G.state, paused: !!G.paused, cur: G.ui.cur?.id || null, holes: G.green?.shots ?? null, fire: getComputedStyle(document.querySelector('#tbtns')).display, t: +G.clock.toFixed(2), z: +(G.player?.z ?? 0).toFixed(2), yaw: +(G.player?.yaw ?? 0).toFixed(2) }; });
-const ok = (n, c, x) => console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(x)); let s;
+import { open, check } from './lib.mjs'; const { b, p, errs } = await open({ w: 780, h: 380, ctxOpt: { hasTouch: true, isMobile: true } }); const st = () => p.evaluate(() => { const G = window.__DEADAIR.G; return { dev: G.input.device, cls: document.body.className, state: G.state, paused: !!G.paused, cur: G.ui.cur?.id || null, holes: G.green?.shots ?? null, fire: getComputedStyle(document.querySelector('#tbtns')).display, t: +G.clock.toFixed(2), z: +(G.player?.z ?? 0).toFixed(2), yaw: +(G.player?.yaw ?? 0).toFixed(2) }; });
+const ok = (n, c, x) => console.log(check(c) ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(x)); let s;
 await p.touchscreen.tap(330, 190); await p.waitForTimeout(400); s = await st(); ok('tap on scene in title stays touch', s.dev === 'touch', s);
 await p.tap('#title [data-go], #title .go button'); await p.waitForTimeout(700); s = await st(); ok('GO LIVE by tap', s.state !== 'title', s);
 await p.touchscreen.tap(330, 190); await p.waitForTimeout(500); s = await st(); ok('tap on scene in intro stays touch', s.dev === 'touch', s);
